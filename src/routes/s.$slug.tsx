@@ -150,7 +150,7 @@ function SharedNotePage() {
 
         <article className="tracky-card rounded-2xl p-6 sm:p-10 space-y-5">
           <div className="space-y-2 border-b border-[var(--border)] pb-4">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
+            <h1 className="font-display text-balance text-2xl font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--text)] sm:text-[2.1rem]">
               {note.title}
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">

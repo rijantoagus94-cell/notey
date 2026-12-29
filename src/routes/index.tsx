@@ -1013,20 +1013,20 @@ function NoteyApp() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="min-w-0 truncate text-[13px] font-semibold text-[var(--text)]">
+                    <h3 className="min-w-0 truncate text-[15px] font-semibold leading-[1.35] text-[var(--text)] sm:text-[14px]">
                       {note.title || "Untitled note"}
                     </h3>
                     {note.isPinned && (
                       <Pin
-                        className="mt-0.5 h-3 w-3 shrink-0 text-[var(--brand-solid)]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-solid)]"
                         aria-label="Pinned"
                       />
                     )}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                  <p className="mt-1 line-clamp-2 text-[13.5px] leading-[1.5] text-[var(--text-muted)] sm:text-[12.5px]">
                     {note.summary || deriveSummary(note.content) || "Empty note"}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span
                       className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium ${
                         note.authorType === "ai"
@@ -1491,7 +1491,7 @@ function NoteyApp() {
                     }}
                     placeholder="Start writing in Markdown… Use - [ ] for checklists and ``` for code blocks."
                     aria-label="Note content"
-                    className="tracky-scroll h-full w-full resize-none bg-transparent px-5 py-5 font-mono text-base leading-relaxed text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 sm:px-8 sm:text-[13.5px]"
+                    className="tracky-scroll h-full w-full resize-none bg-transparent px-5 py-5 font-mono text-[16px] leading-[1.65] text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 sm:px-8 sm:text-[14.5px] sm:leading-[1.7]"
                   />
                 </div>
               )}
@@ -1507,7 +1507,7 @@ function NoteyApp() {
             </div>
 
             {/* Bottom status bar */}
-            <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-1.5 text-[11px] text-[var(--text-muted)] sm:px-8">
+            <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-[12px] text-[var(--text-muted)] sm:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="tabular-nums whitespace-nowrap">
                   {wordCount(draftContent)} words

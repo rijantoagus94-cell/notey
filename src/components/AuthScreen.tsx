@@ -114,10 +114,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             className="notey-stagger-in space-y-3"
             style={{ animationDelay: "100ms" }}
           >
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+            <h1 className="font-display text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--text)] sm:text-[2.65rem]">
               A calm notepad built for both humans and AI agents.
             </h1>
-            <p className="max-w-lg text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-[56ch] text-pretty text-[16px] leading-[1.65] text-[var(--text-secondary)]">
               Write Markdown notes, checklists, and reusable snippets in one
               workspace, then let AI assistants read, search, and append via REST
               API or MCP Server with full version history.

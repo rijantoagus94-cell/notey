@@ -120,7 +120,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="tracky-scroll overflow-x-auto p-3 font-mono text-[13px] leading-relaxed text-[var(--text)]">
+      <pre className="tracky-scroll overflow-x-auto p-3.5 font-mono text-[13.5px] leading-[1.6] text-[var(--text)]">
         <code>{code}</code>
       </pre>
     </div>
@@ -157,13 +157,13 @@ export function MarkdownPreview({
     // Horizontal rule
     if (/^---+$/.test(line.trim())) {
       blocks.push(
-        <hr key={`hr-${i}`} className="my-5 border-[var(--border)]" />
+        <hr key={`hr-${i}`} className="my-6 border-[var(--border)]" />
       );
       i += 1;
       continue;
     }
 
-    // Headings
+    // Headings (Fraunces optical-size display serif)
     const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -172,7 +172,7 @@ export function MarkdownPreview({
         blocks.push(
           <h1
             key={`h-${i}`}
-            className="mt-5 mb-2.5 text-2xl font-bold tracking-tight text-[var(--text)] first:mt-0"
+            className="font-display mt-6 mb-3 text-balance text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--text)] first:mt-0 sm:text-[2rem]"
           >
             {renderInline(text)}
           </h1>
@@ -181,7 +181,7 @@ export function MarkdownPreview({
         blocks.push(
           <h2
             key={`h-${i}`}
-            className="mt-5 mb-2 text-lg font-semibold tracking-tight text-[var(--text)]"
+            className="font-display mt-6 mb-2.5 text-balance text-[1.35rem] font-semibold leading-[1.25] tracking-[-0.015em] text-[var(--text)] sm:text-[1.45rem]"
           >
             {renderInline(text)}
           </h2>
@@ -190,7 +190,7 @@ export function MarkdownPreview({
         blocks.push(
           <h3
             key={`h-${i}`}
-            className="mt-4 mb-1.5 text-base font-semibold text-[var(--text)]"
+            className="mt-5 mb-2 text-balance text-[1.1rem] font-semibold leading-[1.3] text-[var(--text)]"
           >
             {renderInline(text)}
           </h3>
@@ -199,7 +199,7 @@ export function MarkdownPreview({
         blocks.push(
           <h4
             key={`h-${i}`}
-            className="mt-3 mb-1 text-sm font-semibold text-[var(--text-secondary)]"
+            className="mt-4 mb-1.5 text-[0.95rem] font-semibold leading-[1.35] text-[var(--text-secondary)]"
           >
             {renderInline(text)}
           </h4>
@@ -214,7 +214,7 @@ export function MarkdownPreview({
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="my-2.5 border-l-2 border-[var(--brand-solid)] bg-[var(--brand-soft)]/40 py-1.5 pl-3 pr-2 text-sm text-[var(--text-secondary)]"
+          className="my-3 border-l-2 border-[var(--brand-solid)] bg-[var(--brand-soft)]/40 py-2 pl-4 pr-3 text-[15.5px] leading-[1.6] text-[var(--text-secondary)]"
         >
           {renderInline(line.trim().slice(2))}
         </blockquote>
@@ -231,14 +231,14 @@ export function MarkdownPreview({
       blocks.push(
         <label
           key={`chk-${i}`}
-          className="my-1 flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-0.5 text-sm leading-relaxed transition hover:bg-[var(--surface-hover)]"
+          className="my-1 flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1 text-[16px] leading-[1.55] transition hover:bg-[var(--surface-hover)]"
         >
           <input
             type="checkbox"
             checked={checked}
             disabled={!onToggleChecklist}
             onChange={() => onToggleChecklist?.(lineIdx)}
-            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--border-strong)] accent-[#3072e3]"
+            className="mt-1.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--border-strong)] accent-[#3072e3]"
           />
           <span
             className={
@@ -261,10 +261,10 @@ export function MarkdownPreview({
       blocks.push(
         <div
           key={`ul-${i}`}
-          className="my-1 flex items-start gap-2 pl-2 text-sm leading-relaxed text-[var(--text-secondary)]"
+          className="my-1.5 flex items-start gap-2.5 pl-2 text-[16px] leading-[1.65] text-[var(--text-secondary)]"
         >
-          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-muted)]" />
-          <span>{renderInline(ulMatch[1])}</span>
+          <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-muted)]" />
+          <span className="min-w-0 break-words">{renderInline(ulMatch[1])}</span>
         </div>
       );
       i += 1;
@@ -277,12 +277,12 @@ export function MarkdownPreview({
       blocks.push(
         <div
           key={`ol-${i}`}
-          className="my-1 flex items-start gap-2 pl-2 text-sm leading-relaxed text-[var(--text-secondary)]"
+          className="my-1.5 flex items-start gap-2.5 pl-2 text-[16px] leading-[1.65] text-[var(--text-secondary)]"
         >
-          <span className="shrink-0 font-mono text-xs font-medium text-[var(--text-muted)] mt-0.5">
+          <span className="tabular-nums mt-0.5 shrink-0 font-mono text-[13px] font-medium text-[var(--text-muted)]">
             {olMatch[1]}.
           </span>
-          <span>{renderInline(olMatch[2])}</span>
+          <span className="min-w-0 break-words">{renderInline(olMatch[2])}</span>
         </div>
       );
       i += 1;
@@ -291,16 +291,16 @@ export function MarkdownPreview({
 
     // Empty line
     if (!line.trim()) {
-      blocks.push(<div key={`sp-${i}`} className="h-2.5" />);
+      blocks.push(<div key={`sp-${i}`} className="h-3" />);
       i += 1;
       continue;
     }
 
-    // Paragraph
+    // Paragraph (16px comfortable measure + text-wrap: pretty)
     blocks.push(
       <p
         key={`p-${i}`}
-        className="my-1.5 text-[15px] leading-relaxed text-[var(--text-secondary)]"
+        className="my-2 text-pretty break-words text-[16px] leading-[1.7] text-[var(--text-secondary)]"
       >
         {renderInline(line)}
       </p>
@@ -310,11 +310,11 @@ export function MarkdownPreview({
 
   if (!content.trim()) {
     return (
-      <p className="text-sm italic text-[var(--text-muted)]">
+      <p className="text-[15px] italic text-[var(--text-muted)]">
         Nothing written yet. Switch to Edit or Split mode to start typing.
       </p>
     );
   }
 
-  return <div className="max-w-3xl">{blocks}</div>;
+  return <div className="max-w-[68ch]">{blocks}</div>;
 }
