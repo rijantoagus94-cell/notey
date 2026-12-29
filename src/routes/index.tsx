@@ -89,6 +89,9 @@ function NoteyApp() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement | null>(null);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showSnippetsModal, setShowSnippetsModal] = useState(false);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
@@ -109,11 +112,17 @@ function NoteyApp() {
     }, 2400);
   }, []);
 
-  // Close More dropdown on outside click or Escape
+  // Manage More dropdown focus, Arrow/Home/End navigation, outside click, and Escape return
   useEffect(() => {
     if (!moreMenuOpen) {
       return;
     }
+    const menuEl = moreMenuRef.current?.querySelector('[role="menu"]');
+    const firstItem = menuEl?.querySelector<HTMLButtonElement>(
+      '[role="menuitem"]'
+    );
+    requestAnimationFrame(() => firstItem?.focus());
+
     const onDown = (e: MouseEvent) => {
       if (
         moreMenuRef.current &&
@@ -124,7 +133,35 @@ function NoteyApp() {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         setMoreMenuOpen(false);
+        moreButtonRef.current?.focus();
+        return;
+      }
+      if (!menuEl) {
+        return;
+      }
+      const items = Array.from(
+        menuEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+      );
+      if (items.length === 0) {
+        return;
+      }
+      const activeIdx = items.indexOf(
+        document.activeElement as HTMLButtonElement
+      );
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        items[(activeIdx + 1) % items.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        items[(activeIdx - 1 + items.length) % items.length]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
       }
     };
     window.addEventListener("mousedown", onDown);
@@ -134,6 +171,23 @@ function NoteyApp() {
       window.removeEventListener("keydown", onKey);
     };
   }, [moreMenuOpen]);
+
+  // Manage mobile navigation drawer focus and Escape return
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      return;
+    }
+    requestAnimationFrame(() => mobileCloseRef.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileNavOpen(false);
+        menuTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     const saved = localStorage.getItem("notey-theme");
@@ -598,8 +652,12 @@ function NoteyApp() {
           </div>
         </div>
         <button
+          ref={mobileCloseRef}
           type="button"
-          onClick={() => setMobileNavOpen(false)}
+          onClick={() => {
+            setMobileNavOpen(false);
+            menuTriggerRef.current?.focus();
+          }}
           className="notey-press rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] lg:hidden"
           aria-label="Close navigation menu"
         >
@@ -645,6 +703,7 @@ function NoteyApp() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => {
                   setViewFilter(item.id);
                   setSelectedFolderId(null);
@@ -801,6 +860,7 @@ function NoteyApp() {
                   <button
                     key={tag}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
                       setSelectedTag(active ? null : tag);
                       setSelectedFolderId(null);
@@ -836,6 +896,7 @@ function NoteyApp() {
           <div className="space-y-0.5">
             <button
               type="button"
+              aria-haspopup="dialog"
               onClick={() => {
                 setShowSnippetsModal(true);
                 setMobileNavOpen(false);
@@ -854,6 +915,7 @@ function NoteyApp() {
             </button>
             <button
               type="button"
+              aria-haspopup="dialog"
               onClick={() => {
                 setShowAiModal(true);
                 setMobileNavOpen(false);
@@ -927,24 +989,45 @@ function NoteyApp() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[var(--bg-shell)] text-[var(--text)]">
+      {/* Skip to editor link for keyboard users */}
+      <a
+        href="#main-editor"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:rounded-lg focus:bg-[var(--brand-solid)] focus:px-3.5 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:shadow-[var(--shadow-float)]"
+      >
+        Skip to editor
+      </a>
+
       {/* Desktop Collapsible Sidebar */}
       {desktopSidebarOpen && (
-        <aside className="hidden w-60 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
+        <aside
+          id="desktop-sidebar"
+          aria-label="Sidebar"
+          className="hidden w-60 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block"
+        >
           {sidebarContent}
         </aside>
       )}
 
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-0 z-40 flex lg:hidden"
+        >
           <div className="notey-drawer-left-in w-64 max-w-[82vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
             {sidebarContent}
           </div>
           <button
             type="button"
-            aria-label="Close navigation overlay"
+            aria-label="Close navigation menu"
             className="notey-backdrop-in flex-1 bg-black/35"
-            onClick={() => setMobileNavOpen(false)}
+            onClick={() => {
+              setMobileNavOpen(false);
+              menuTriggerRef.current?.focus();
+            }}
           />
         </div>
       )}
@@ -959,9 +1042,12 @@ function NoteyApp() {
         {/* Top search bar */}
         <div className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border)] px-3">
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open menu"
+            aria-expanded={mobileNavOpen}
+            aria-controls="mobile-nav-drawer"
             className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
@@ -1111,9 +1197,11 @@ function NoteyApp() {
 
       {/* Right Editor Pane — visible on mobile when mobilePane === "editor" */}
       <main
+        id="main-editor"
+        tabIndex={-1}
         className={`${
           mobilePane === "editor" ? "flex" : "hidden md:flex"
-        } min-w-0 flex-1 flex-col overflow-hidden bg-[var(--surface)]`}
+        } min-w-0 flex-1 flex-col overflow-hidden bg-[var(--surface)] outline-none`}
       >
         {!activeNote ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
@@ -1157,6 +1245,8 @@ function NoteyApp() {
                 <button
                   type="button"
                   onClick={() => setDesktopSidebarOpen((v) => !v)}
+                  aria-expanded={desktopSidebarOpen}
+                  aria-controls="desktop-sidebar"
                   aria-label={
                     desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"
                   }
@@ -1195,10 +1285,44 @@ function NoteyApp() {
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {/* Segmented mode switcher (shadcn Tabs style) */}
+                {/* Segmented mode switcher (APG roving-tabindex tablist) */}
                 <div
                   role="tablist"
                   aria-label="Editor view mode"
+                  onKeyDown={(e) => {
+                    const modes: EditorMode[] = ["edit", "split", "preview"];
+                    const idx = modes.indexOf(editorMode);
+                    if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      const next = modes[(idx + 1) % modes.length];
+                      setEditorMode(next);
+                      const btn = e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                        '[role="tab"]'
+                      )[(idx + 1) % modes.length];
+                      btn?.focus();
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      const prev =
+                        modes[(idx - 1 + modes.length) % modes.length];
+                      setEditorMode(prev);
+                      const btn = e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                        '[role="tab"]'
+                      )[(idx - 1 + modes.length) % modes.length];
+                      btn?.focus();
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      setEditorMode("edit");
+                      e.currentTarget
+                        .querySelectorAll<HTMLButtonElement>('[role="tab"]')[0]
+                        ?.focus();
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      setEditorMode("preview");
+                      e.currentTarget
+                        .querySelectorAll<HTMLButtonElement>('[role="tab"]')[2]
+                        ?.focus();
+                    }
+                  }}
                   className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5 text-[11px] font-medium"
                 >
                   {(["edit", "split", "preview"] as const).map((m) => (
@@ -1206,6 +1330,7 @@ function NoteyApp() {
                       key={m}
                       type="button"
                       role="tab"
+                      tabIndex={editorMode === m ? 0 : -1}
                       aria-selected={editorMode === m}
                       onClick={() => setEditorMode(m)}
                       className={`${
@@ -1236,6 +1361,7 @@ function NoteyApp() {
                 <button
                   type="button"
                   onClick={() => void handleToggleShare()}
+                  aria-pressed={activeNote.isPublic}
                   aria-label={
                     activeNote.isPublic
                       ? "Disable public link"
@@ -1260,26 +1386,32 @@ function NoteyApp() {
                 {/* Overflow More menu for secondary actions */}
                 <div ref={moreMenuRef} className="relative">
                   <button
+                    ref={moreButtonRef}
                     type="button"
                     onClick={() => setMoreMenuOpen((v) => !v)}
                     aria-label="More note actions"
                     aria-expanded={moreMenuOpen}
                     aria-haspopup="menu"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
+                    aria-controls="note-more-menu"
+                    className="notey-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
                   >
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                   </button>
 
                   {moreMenuOpen && (
                     <div
+                      id="note-more-menu"
                       role="menu"
-                      className="tracky-modal-in absolute right-0 top-10 z-30 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-float)]"
+                      aria-label="Note actions"
+                      className="notey-menu-in absolute right-0 top-10 z-30 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-float)]"
                     >
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
+                          moreButtonRef.current?.focus();
                           void persistNote(activeNote.id, {
                             title: draftTitle.trim() || "Untitled note",
                             content: draftContent,
@@ -1291,7 +1423,7 @@ function NoteyApp() {
                             }
                           });
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:bg-[var(--surface-hover)] focus-visible:text-[var(--text)]"
                       >
                         <Save className="h-3.5 w-3.5" aria-hidden="true" />
                         Save snapshot
@@ -1299,11 +1431,12 @@ function NoteyApp() {
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
                           setShowHistoryDrawer(true);
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:bg-[var(--surface-hover)] focus-visible:text-[var(--text)]"
                       >
                         <History className="h-3.5 w-3.5" aria-hidden="true" />
                         Version history
@@ -1311,13 +1444,15 @@ function NoteyApp() {
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
+                          moreButtonRef.current?.focus();
                           void persistNote(activeNote.id, {
                             isPinned: !activeNote.isPinned,
                           });
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:bg-[var(--surface-hover)] focus-visible:text-[var(--text)]"
                       >
                         <Pin className="h-3.5 w-3.5" aria-hidden="true" />
                         {activeNote.isPinned ? "Unpin note" : "Pin note"}
@@ -1325,11 +1460,13 @@ function NoteyApp() {
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
+                          moreButtonRef.current?.focus();
                           handleDownloadMd();
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:bg-[var(--surface-hover)] focus-visible:text-[var(--text)]"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         Download Markdown
@@ -1337,8 +1474,10 @@ function NoteyApp() {
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
+                          moreButtonRef.current?.focus();
                           void persistNote(activeNote.id, {
                             isArchived: !activeNote.isArchived,
                           }).then(() =>
@@ -1349,7 +1488,7 @@ function NoteyApp() {
                             )
                           );
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:bg-[var(--surface-hover)] focus-visible:text-[var(--text)]"
                       >
                         <Archive className="h-3.5 w-3.5" aria-hidden="true" />
                         {activeNote.isArchived ? "Unarchive note" : "Archive note"}
@@ -1358,6 +1497,7 @@ function NoteyApp() {
                       <button
                         type="button"
                         role="menuitem"
+                        tabIndex={-1}
                         onClick={() => {
                           setMoreMenuOpen(false);
                           setConfirmDelete({
@@ -1366,7 +1506,7 @@ function NoteyApp() {
                             name: activeNote.title || "Untitled note",
                           });
                         }}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-red-600 hover:bg-red-500/10 focus-visible:bg-red-500/10 dark:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Delete note
