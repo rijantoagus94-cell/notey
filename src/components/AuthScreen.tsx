@@ -102,7 +102,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             >
               <FileText className="h-5 w-5" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-[var(--text)]">
+            <span className="font-display text-xl font-semibold tracking-[-0.015em] text-[var(--text)]">
               Notey
             </span>
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-solid)]">
@@ -115,12 +115,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             style={{ animationDelay: "100ms" }}
           >
             <h1 className="font-display text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--text)] sm:text-[2.65rem]">
-              A calm notepad built for both humans and AI agents.
+              One notepad for humans and AI agents.
             </h1>
             <p className="max-w-[56ch] text-pretty text-[16px] leading-[1.65] text-[var(--text-secondary)]">
-              Write Markdown notes, checklists, and reusable snippets in one
-              workspace, then let AI assistants read, search, and append via REST
-              API or MCP Server with full version history.
+              Write Markdown notes, checklists, and snippets. Let AI agents
+              read, search, and append through the REST API or MCP server, with
+              every edit saved in version history.
             </p>
           </div>
 
@@ -131,23 +131,23 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             {[
               {
                 icon: Bot,
-                title: "Native MCP & REST API",
-                desc: "Scoped API keys, raw .md endpoints, /llms.txt, and OpenAPI 3.1.",
+                title: "MCP and REST API",
+                desc: "Connect AI agents with API keys, raw .md URLs, and OpenAPI 3.1.",
               },
               {
                 icon: History,
-                title: "Human vs AI revisions",
-                desc: "Every edit is attributed and restorable from version history.",
+                title: "Version history",
+                desc: "See who edited each revision—human or AI—and restore anytime.",
               },
               {
                 icon: Terminal,
                 title: "Snippets and templates",
-                desc: "Save reusable prompts, code blocks, and note blueprints.",
+                desc: "Reuse prompts, code blocks, and note templates across folders.",
               },
               {
                 icon: Share2,
-                title: "Public share links",
-                desc: "Publish any note read-only with a clean link or raw URL.",
+                title: "Public links",
+                desc: "Share any note read-only as a clean page or raw Markdown.",
               },
             ].map((item) => (
               <div
@@ -155,10 +155,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 className="tracky-card rounded-xl p-3.5 space-y-1"
               >
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                  <item.icon className="h-4 w-4 text-[var(--brand-solid)]" />
+                  <item.icon className="h-4 w-4 shrink-0 text-[var(--brand-solid)]" aria-hidden="true" />
                   {item.title}
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                <p className="text-[13px] leading-[1.5] text-[var(--text-muted)]">
                   {item.desc}
                 </p>
               </div>
@@ -173,12 +173,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         >
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-[var(--text)]">
-              {mode === "signin" ? "Welcome back" : "Create your notepad"}
+              {mode === "signin" ? "Sign in to Notey" : "Create account"}
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-[13px] text-[var(--text-muted)]">
               {mode === "signin"
-                ? "Sign in to open your notes and API keys."
-                : "Start writing and connect AI agents in under a minute."}
+                ? "Open your notes, folders, and API keys."
+                : "Start writing and connect AI agents."}
             </p>
           </div>
 
@@ -189,17 +189,17 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             className="tracky-gradient-btn flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-70"
           >
             {demoLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
             )}
             Try demo workspace
           </button>
 
           <div className="relative flex items-center py-1">
             <div className="flex-1 border-t border-[var(--border)]" />
-            <span className="px-3 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              or continue with email
+            <span className="px-3 text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
+              or use email
             </span>
             <div className="flex-1 border-t border-[var(--border)]" />
           </div>
@@ -215,12 +215,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 </label>
                 <input
                   id="auth-name"
+                  name="name"
                   type="text"
+                  autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Alex Rivera"
-                  className="tracky-input"
+                  className="tracky-input text-base sm:text-sm"
                 />
               </div>
             )}
@@ -234,12 +236,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </label>
               <input
                 id="auth-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="tracky-input"
+                className="tracky-input text-base sm:text-sm"
               />
             </div>
 
@@ -252,23 +256,30 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </label>
               <input
                 id="auth-password"
+                name="password"
                 type="password"
+                autoComplete={
+                  mode === "signin" ? "current-password" : "new-password"
+                }
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="tracky-input"
+                className="tracky-input text-base sm:text-sm"
               />
               {mode === "signup" && (
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-[12px] text-[var(--text-muted)]">
                   Use at least 8 characters.
                 </p>
               )}
             </div>
 
             {error && (
-              <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+              <p
+                role="alert"
+                className="rounded-lg bg-red-500/10 px-3 py-2 text-[13px] text-red-600 dark:text-red-400"
+              >
                 {error}
               </p>
             )}
@@ -276,14 +287,16 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--surface-hover)] disabled:opacity-60"
+              className="notey-press flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-60"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              )}
               {mode === "signin" ? "Sign in" : "Create account"}
             </button>
           </form>
 
-          <p className="text-center text-xs text-[var(--text-muted)]">
+          <p className="text-center text-[13px] text-[var(--text-muted)]">
             {mode === "signin" ? (
               <>
                 New to Notey?{" "}
@@ -295,7 +308,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   }}
                   className="font-medium text-[var(--brand-solid)] hover:underline"
                 >
-                  Create an account
+                  Create account
                 </button>
               </>
             ) : (
