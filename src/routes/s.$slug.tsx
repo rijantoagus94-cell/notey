@@ -29,14 +29,18 @@ function SharedNotePage() {
     fetch(`/api/share/${encodeURIComponent(slug)}`)
       .then(async (res) => {
         if (!res.ok) {
-          throw new Error("Shared note not found or no longer public.");
+          throw new Error(
+            "This note is unavailable. It may have been deleted or set to private."
+          );
         }
         const data = (await res.json()) as { note: NoteDTO };
         setNote(data.note);
       })
       .catch((err) => {
         setError(
-          err instanceof Error ? err.message : "Could not load shared note."
+          err instanceof Error
+            ? err.message
+            : "Unable to load this note. Check your connection and try again."
         );
       })
       .finally(() => setLoading(false));
@@ -90,7 +94,7 @@ function SharedNotePage() {
           href="/"
           className="tracky-gradient-btn mt-2 rounded-lg px-4 py-2 text-xs font-medium"
         >
-          Open Notey
+          Go to Notey
         </a>
       </div>
     );

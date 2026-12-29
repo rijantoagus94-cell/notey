@@ -31,7 +31,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       if (mode === "signin") {
         const res = await authClient.signIn.email({ email, password });
         if (res.error) {
-          setError(res.error.message || "Invalid email or password.");
+          setError(
+            res.error.message ||
+              "Email or password does not match. Check both fields and try again."
+          );
           return;
         }
       } else {
@@ -41,14 +44,19 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           name: name.trim() || email.split("@")[0] || "User",
         });
         if (res.error) {
-          setError(res.error.message || "Could not create account.");
+          setError(
+            res.error.message ||
+              "Unable to create account. Try a different email or password."
+          );
           return;
         }
       }
       onAuthenticated();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong. Try again."
+        err instanceof Error
+          ? err.message
+          : "Unable to complete your request. Check your connection and try again."
       );
     } finally {
       setLoading(false);
@@ -64,12 +72,16 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         const payload = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
-        setError(payload.error || "Failed to start demo workspace.");
+        setError(
+          payload.error || "Unable to open the demo workspace. Try again."
+        );
         return;
       }
       onAuthenticated();
     } catch {
-      setError("Network error while launching demo workspace.");
+      setError(
+        "Unable to reach the server. Check your connection and try again."
+      );
     } finally {
       setDemoLoading(false);
     }
@@ -100,9 +112,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               A calm notepad built for both humans and AI agents.
             </h1>
             <p className="max-w-lg text-[15px] leading-relaxed text-[var(--text-secondary)]">
-              Write Markdown notes, checklists, and reusable snippets in a clean
-              workspace—then let your AI assistants read, search, and append via
-              REST API or MCP Server with full version history.
+              Write Markdown notes, checklists, and reusable snippets in one
+              workspace, then let AI assistants read, search, and append via REST
+              API or MCP Server with full version history.
             </p>
           </div>
 
@@ -115,17 +127,17 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               },
               {
                 icon: History,
-                title: "Human vs AI Revisions",
+                title: "Human vs AI revisions",
                 desc: "Every edit is attributed and restorable from version history.",
               },
               {
                 icon: Terminal,
-                title: "Snippets & Templates",
+                title: "Snippets and templates",
                 desc: "Save reusable prompts, code blocks, and note blueprints.",
               },
               {
                 icon: Share2,
-                title: "Public Share Links",
+                title: "Public share links",
                 desc: "Publish any note read-only with a clean link or raw URL.",
               },
             ].map((item) => (
@@ -153,8 +165,8 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
               {mode === "signin"
-                ? "Sign in to access your notes and AI API keys."
-                : "Start writing and connect your AI agents in under a minute."}
+                ? "Sign in to open your notes and API keys."
+                : "Start writing and connect AI agents in under a minute."}
             </p>
           </div>
 
@@ -169,7 +181,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
-            Try Demo Workspace
+            Try demo workspace
           </button>
 
           <div className="relative flex items-center py-1">
@@ -187,7 +199,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   htmlFor="auth-name"
                   className="text-xs font-medium text-[var(--text-secondary)]"
                 >
-                  Your Name
+                  Name
                 </label>
                 <input
                   id="auth-name"
@@ -214,7 +226,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder="name@example.com"
                 className="tracky-input"
               />
             </div>
@@ -233,9 +245,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                placeholder="••••••••"
                 className="tracky-input"
               />
+              {mode === "signup" && (
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Use at least 8 characters.
+                </p>
+              )}
             </div>
 
             {error && (
@@ -250,7 +267,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--surface-hover)] disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === "signin" ? "Sign In" : "Create Account"}
+              {mode === "signin" ? "Sign in" : "Create account"}
             </button>
           </form>
 

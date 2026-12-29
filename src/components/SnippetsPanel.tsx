@@ -93,7 +93,7 @@ export function SnippetsPanel({
             </div>
             <div>
               <h2 className="text-base font-semibold text-[var(--text)]">
-                Snippets & Prompts
+                Snippets and prompts
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Reusable code blocks and AI prompts ready to insert into any
@@ -122,7 +122,7 @@ export function SnippetsPanel({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Snippet title (e.g. Daily Summary Prompt)"
+                placeholder="Daily summary prompt"
                 className="tracky-input"
                 required
               />
@@ -143,7 +143,7 @@ export function SnippetsPanel({
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Paste reusable text, prompt, or code snippet..."
+              placeholder="Summarize this note into key decisions and next steps."
               rows={3}
               className="tracky-input font-mono text-xs"
               required
@@ -153,7 +153,7 @@ export function SnippetsPanel({
                 type="text"
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
-                placeholder="Tags (comma-separated)"
+                placeholder="prompt, summary"
                 className="tracky-input sm:max-w-xs"
               />
               <button
@@ -162,7 +162,7 @@ export function SnippetsPanel({
                 className="tracky-gradient-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Save Snippet
+                Save snippet
               </button>
             </div>
           </form>
@@ -171,7 +171,8 @@ export function SnippetsPanel({
           <div className="space-y-3">
             {snippets.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--text-muted)]">
-                No snippets saved yet.
+                No snippets yet. Add a code block or prompt above to insert it
+                into any note.
               </p>
             ) : (
               snippets.map((s) => (

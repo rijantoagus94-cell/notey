@@ -273,7 +273,7 @@ function NoteyApp() {
           body: JSON.stringify({ id: noteId, ...updates }),
         });
         if (!res.ok) {
-          showToast("Failed to save note");
+          showToast("Unable to save note. Check your connection and try again.");
           setSaveState("idle");
           return null;
         }
@@ -301,7 +301,7 @@ function NoteyApp() {
           .map((t) => t.trim().toLowerCase())
           .filter(Boolean);
         void persistNote(noteId, {
-          title: title.trim() || "Untitled Note",
+          title: title.trim() || "Untitled note",
           content,
           tags,
         });
@@ -322,7 +322,7 @@ function NoteyApp() {
         folderId: selectedFolderId,
         title: fromTemplate
           ? fromTemplate.title.replace(/^Template:\s*/i, "")
-          : "Untitled Note",
+          : "Untitled note",
         content: fromTemplate ? fromTemplate.content : "",
         tags: fromTemplate
           ? fromTemplate.tags.filter((t) => t !== "template")
@@ -333,7 +333,7 @@ function NoteyApp() {
       }),
     });
     if (!res.ok) {
-      showToast("Failed to create note");
+      showToast("Unable to create note. Try again.");
       return;
     }
     const json = (await res.json()) as { note: NoteDTO };
@@ -345,7 +345,7 @@ function NoteyApp() {
     if (editorMode === "preview") {
       setEditorMode("split");
     }
-    showToast(fromTemplate ? "Created note from template" : "New note created");
+    showToast(fromTemplate ? "Note created from template" : "Note created");
   };
 
   const handleDeleteNote = async (noteId: string) => {
@@ -353,7 +353,7 @@ function NoteyApp() {
       method: "DELETE",
     });
     if (!res.ok) {
-      showToast("Failed to delete note");
+      showToast("Unable to delete note. Try again.");
       return;
     }
     setData((prev) => {
@@ -404,7 +404,7 @@ function NoteyApp() {
         setSelectedFolderId(null);
       }
       await loadWorkspace(activeWorkspaceId);
-      showToast("Folder removed");
+      showToast("Folder deleted");
     }
   };
 
@@ -473,9 +473,9 @@ function NoteyApp() {
       await navigator.clipboard.writeText(url).catch(() => null);
       setShareCopied(true);
       setTimeout(() => setShareCopied(false), 1800);
-      showToast("Public link enabled & copied!");
+      showToast("Public link enabled and copied");
     } else if (updated) {
-      showToast("Public share link disabled");
+      showToast("Public link disabled");
     }
   };
 
@@ -635,14 +635,14 @@ function NoteyApp() {
                     void handleCreateFolder();
                   }
                 }}
-                placeholder="Folder name"
+                placeholder="Research"
                 className="tracky-input py-1 text-xs"
               />
               <button
                 type="button"
                 onClick={() => void handleCreateFolder()}
                 className="tracky-gradient-btn rounded-md p-1.5"
-                aria-label="Confirm folder"
+                aria-label="Create folder"
               >
                 <Check className="h-3 w-3" />
               </button>
@@ -874,16 +874,40 @@ function NoteyApp() {
           {filteredNotes.length === 0 ? (
             <div className="px-4 py-12 text-center space-y-2">
               <FileText className="mx-auto h-6 w-6 text-[var(--text-muted)] opacity-60" />
-              <p className="text-xs text-[var(--text-muted)]">
-                No notes match this view.
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleCreateNote()}
-                className="text-xs font-medium text-[var(--brand-solid)] hover:underline"
-              >
-                Create a note
-              </button>
+              {searchQuery.trim() ? (
+                <>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    No results for “{searchQuery.trim()}”.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedFolderId(null);
+                      setSelectedTag(null);
+                    }}
+                    className="text-xs font-medium text-[var(--brand-solid)] hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-medium text-[var(--text)]">
+                    No notes yet
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Create a note to start writing or share context with AI.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateNote()}
+                    className="text-xs font-medium text-[var(--brand-solid)] hover:underline"
+                  >
+                    Create a note
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             filteredNotes.map((note) => {

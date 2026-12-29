@@ -113,10 +113,10 @@ export function formatRelativeTime(iso: string): string {
   if (diffDay < 7) {
     return `${diffDay}d ago`;
   }
-  return new Date(iso).toLocaleDateString("en-US", {
+  return new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",
-  });
+  }).format(new Date(iso));
 }
 
 export function wordCount(content: string): number {

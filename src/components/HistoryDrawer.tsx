@@ -39,7 +39,7 @@ export function HistoryDrawer({
       })
       .catch(() => {
         if (active) {
-          onToast("Could not load version history");
+          onToast("Unable to load version history. Close and try again.");
         }
       })
       .finally(() => {
@@ -66,7 +66,7 @@ export function HistoryDrawer({
         }
       );
       if (!res.ok) {
-        onToast("Failed to restore version");
+        onToast("Unable to restore this version. Try again.");
         return;
       }
       const data = (await res.json()) as { note: NoteDTO };
@@ -85,13 +85,13 @@ export function HistoryDrawer({
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[var(--brand-solid)]" />
             <h2 className="text-base font-semibold text-[var(--text)]">
-              Version History
+              Version history
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close history"
+            aria-label="Close version history"
             className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
@@ -103,9 +103,14 @@ export function HistoryDrawer({
             <Loader2 className="h-5 w-5 animate-spin text-[var(--text-muted)]" />
           </div>
         ) : revisions.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-[var(--text-muted)]">
-            No revision snapshots yet. Click “Snapshot” in the editor or edit
-            via AI/API to record history.
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
+            <p className="text-sm font-medium text-[var(--text)]">
+              No versions saved yet
+            </p>
+            <p className="max-w-xs text-xs text-[var(--text-muted)]">
+              Save a snapshot in the editor, or edit via API or MCP, to record
+              history.
+            </p>
           </div>
         ) : (
           <div className="grid flex-1 overflow-hidden sm:grid-cols-[200px_1fr]">

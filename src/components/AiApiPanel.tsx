@@ -63,14 +63,14 @@ export function AiApiPanel({
         }),
       });
       if (!res.ok) {
-        onToast("Failed to create API key");
+        onToast("Unable to create API key. Check the name and try again.");
         return;
       }
       const data = (await res.json()) as { secretKey: string };
       setNewSecret(data.secretKey);
       setName("");
       await onRefresh();
-      onToast("API key created — copy it now!");
+      onToast("API key created. Copy it before closing.");
     } finally {
       setCreating(false);
     }
@@ -125,7 +125,7 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
             </div>
             <div>
               <h2 className="text-base font-semibold text-[var(--text)]">
-                AI & API Connections
+                AI and API settings
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Connect MCP clients, AI agents, or scripts to this workspace.
@@ -135,7 +135,7 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close AI & API panel"
+            aria-label="Close AI and API settings"
             className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
@@ -170,7 +170,7 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
             >
               <Bot className="h-3.5 w-3.5" />
-              MCP Endpoint Info
+              MCP endpoint info
             </a>
           </div>
 
@@ -178,7 +178,7 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
           <section className="space-y-3">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
               <KeyRound className="h-4 w-4 text-[var(--brand-solid)]" />
-              API Keys
+              API keys
             </div>
 
             <form
@@ -189,7 +189,7 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Key name (e.g. Claude Desktop, Cursor)"
+                placeholder="Claude Desktop"
                 className="tracky-input flex-1"
                 required
               />
@@ -201,8 +201,8 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
                 aria-label="API key permissions"
                 className="tracky-input sm:w-36"
               >
-                <option value="read_write">Read & Write</option>
-                <option value="read">Read Only</option>
+                <option value="read_write">Read and write</option>
+                <option value="read">Read only</option>
               </select>
               <button
                 type="submit"
@@ -210,15 +210,14 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
                 className="tracky-gradient-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Create Key
+                Create key
               </button>
             </form>
 
             {newSecret && (
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-2">
                 <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  Save this API key now — for security, it will not be shown
-                  again.
+                  Copy this API key now. It will not be shown again.
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 overflow-x-auto rounded-lg bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text)]">
