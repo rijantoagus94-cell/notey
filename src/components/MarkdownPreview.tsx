@@ -103,19 +103,21 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          className="notey-press inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
         >
-          {copied ? (
-            <>
-              <Check className="h-3 w-3 text-emerald-500" />
-              Copied
-            </>
-          ) : (
-            <>
-              <Copy className="h-3 w-3" />
-              Copy
-            </>
-          )}
+          <span className="notey-icon-swap h-3 w-3">
+            <Check
+              data-state={copied ? "active" : "inactive"}
+              className="h-3 w-3 text-emerald-500"
+              aria-hidden="true"
+            />
+            <Copy
+              data-state={copied ? "inactive" : "active"}
+              className="h-3 w-3"
+              aria-hidden="true"
+            />
+          </span>
+          {copied ? "Copied" : "Copy"}
         </button>
       </div>
       <pre className="tracky-scroll overflow-x-auto p-3 font-mono text-[13px] leading-relaxed text-[var(--text)]">

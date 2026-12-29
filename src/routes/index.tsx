@@ -149,14 +149,23 @@ function NoteyApp() {
 
   const toggleTheme = () => {
     const next = !darkMode;
+    const root = document.documentElement;
+    root.classList.add("notey-theme-switching");
     setDarkMode(next);
     if (next) {
-      document.documentElement.setAttribute("data-theme", "dark");
+      root.setAttribute("data-theme", "dark");
       localStorage.setItem("notey-theme", "dark");
     } else {
-      document.documentElement.removeAttribute("data-theme");
+      root.removeAttribute("data-theme");
       localStorage.setItem("notey-theme", "light");
     }
+    // Force style flush, then re-enable transitions on the next frame
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove("notey-theme-switching");
+      });
+    });
   };
 
   const loadWorkspace = useCallback(async (wsId?: string | null) => {
@@ -883,13 +892,13 @@ function NoteyApp() {
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="w-64 max-w-[82vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+          <div className="notey-drawer-left-in w-64 max-w-[82vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
             {sidebarContent}
           </div>
           <button
             type="button"
             aria-label="Close navigation overlay"
-            className="flex-1 bg-black/35"
+            className="notey-backdrop-in flex-1 bg-black/35"
             onClick={() => setMobileNavOpen(false)}
           />
         </div>
@@ -1454,7 +1463,8 @@ function NoteyApp() {
 
             {/* Editor / Preview body */}
             <div
-              className={`grid flex-1 overflow-hidden ${
+              key={`${activeNote.id}-${editorMode}`}
+              className={`notey-fade-swap grid flex-1 overflow-hidden ${
                 editorMode === "split" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
               }`}
             >
@@ -1595,8 +1605,8 @@ function NoteyApp() {
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={`pointer-events-none fixed bottom-4 right-4 z-[60] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] shadow-[var(--shadow-float)] transition-opacity duration-150 ${
-          toast ? "opacity-100" : "opacity-0"
+        className={`pointer-events-none fixed bottom-4 right-4 z-[60] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 ease-out ${
+          toast ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         }`}
       >
         {toast}

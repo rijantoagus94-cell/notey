@@ -92,7 +92,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       <div className="mx-auto grid max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
         {/* Left: Calm brand introduction */}
         <div className="space-y-6">
-          <div className="inline-flex items-center gap-2.5">
+          <div
+            className="notey-stagger-in inline-flex items-center gap-2.5"
+            style={{ animationDelay: "0ms" }}
+          >
             <div
               className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm"
               style={{ background: "var(--brand-gradient)" }}
@@ -107,7 +110,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div
+            className="notey-stagger-in space-y-3"
+            style={{ animationDelay: "100ms" }}
+          >
             <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
               A calm notepad built for both humans and AI agents.
             </h1>
@@ -118,7 +124,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div
+            className="notey-stagger-in grid gap-3 sm:grid-cols-2"
+            style={{ animationDelay: "200ms" }}
+          >
             {[
               {
                 icon: Bot,
@@ -158,7 +167,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         </div>
 
         {/* Right: Auth card */}
-        <div className="tracky-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div
+          className="notey-stagger-in tracky-card rounded-2xl p-6 sm:p-7 space-y-5"
+          style={{ animationDelay: "150ms" }}
+        >
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-[var(--text)]">
               {mode === "signin" ? "Welcome back" : "Create your notepad"}

@@ -40,10 +40,11 @@
     0px 4px 8px 0px oklch(0 0 0 / 0.05);
   --image-outline: oklch(0 0 0 / 0.1);
 
-  /* Motion tokens */
-  --duration-quick: 150ms;
-  --duration-fast: 220ms;
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion tokens (aligned with better-motion) */
+  --duration-micro: 150ms;
+  --duration-menu: 250ms;
+  --duration-panel: 350ms;
+  --ease-out-smooth: cubic-bezier(0.2, 0, 0, 1);
 
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.04);
   --shadow-float:
@@ -104,7 +105,14 @@ html[data-theme="dark"] {
   }
 }
 
-/* Wrapped in @layer components so Tailwind v4 utilities (pl-9, py-1.5, etc.) always win */
+/* Suppress color transitions during theme switch so nothing smears */
+.notey-theme-switching *,
+.notey-theme-switching *::before,
+.notey-theme-switching *::after {
+  transition: none !important;
+}
+
+/* Wrapped in @layer components so Tailwind v4 utilities (pl-8, py-1.5, etc.) always win */
 @layer components {
   .tracky-gradient-btn {
     background-color: var(--brand-solid);
@@ -114,9 +122,9 @@ html[data-theme="dark"] {
       inset 0 1px 0 rgba(255, 255, 255, 0.22),
       0 1px 2px rgba(15, 23, 42, 0.12);
     transition:
-      transform var(--duration-quick) ease-out,
-      background-color var(--duration-quick) ease-out,
-      box-shadow var(--duration-quick) ease-out;
+      transform var(--duration-micro) ease-out,
+      background-color var(--duration-micro) ease-out,
+      box-shadow var(--duration-micro) ease-out;
   }
 
   @media (hover: hover) {
@@ -133,13 +141,26 @@ html[data-theme="dark"] {
     transform: scale(0.96);
   }
 
+  .notey-press {
+    transition:
+      transform var(--duration-micro) ease-out,
+      background-color var(--duration-micro) ease-out,
+      border-color var(--duration-micro) ease-out,
+      color var(--duration-micro) ease-out,
+      opacity var(--duration-micro) ease-out;
+  }
+
+  .notey-press:not(:disabled):active {
+    transform: scale(0.96);
+  }
+
   .tracky-card {
     background-color: var(--surface);
     border: 1px solid transparent;
     box-shadow: var(--shadow-border);
     transition:
-      box-shadow var(--duration-quick) var(--ease-smooth),
-      background-color var(--duration-quick) var(--ease-smooth);
+      box-shadow var(--duration-micro) var(--ease-out-smooth),
+      background-color var(--duration-micro) var(--ease-out-smooth);
   }
 
   @media (hover: hover) {
@@ -160,8 +181,8 @@ html[data-theme="dark"] {
     outline: none;
     box-shadow: var(--shadow-sm);
     transition:
-      border-color var(--duration-quick) ease-out,
-      box-shadow var(--duration-quick) ease-out;
+      border-color var(--duration-micro) ease-out,
+      box-shadow var(--duration-micro) ease-out;
   }
 
   .tracky-input:focus-visible {
@@ -169,12 +190,60 @@ html[data-theme="dark"] {
     box-shadow: 0 0 0 3px var(--brand-soft);
   }
 
-  .tracky-panel-in {
-    animation: trackyPanelIn var(--duration-fast) var(--ease-smooth);
+  .notey-backdrop-in {
+    animation: noteyBackdropIn 220ms ease-out both;
+  }
+
+  .notey-menu-in {
+    transform-origin: top right;
+    animation: noteyMenuIn var(--duration-menu) var(--ease-out-smooth) both;
   }
 
   .tracky-modal-in {
-    animation: trackyModalIn var(--duration-fast) var(--ease-smooth);
+    animation: noteyModalIn var(--duration-panel) var(--ease-out-smooth) both;
+  }
+
+  .tracky-panel-in {
+    animation: noteyDrawerRightIn 380ms var(--ease-out-smooth) both;
+  }
+
+  .notey-drawer-left-in {
+    animation: noteyDrawerLeftIn var(--duration-panel) var(--ease-out-smooth) both;
+  }
+
+  .notey-fade-swap {
+    animation: noteyFadeSwap var(--duration-micro) ease-out both;
+  }
+
+  .notey-stagger-in {
+    animation: noteyStaggerIn 300ms ease-out both;
+  }
+
+  /* Icon cross-fade swap (Copy <-> Check, Share <-> Check) */
+  .notey-icon-swap {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .notey-icon-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 300ms var(--ease-out-smooth),
+      transform 300ms var(--ease-out-smooth),
+      filter 300ms var(--ease-out-smooth);
+  }
+
+  .notey-icon-swap > [data-state="active"] {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+
+  .notey-icon-swap > [data-state="inactive"] {
+    opacity: 0;
+    transform: scale(0.25);
+    filter: blur(4px);
+    pointer-events: none;
   }
 
   .tracky-scroll {
@@ -192,18 +261,27 @@ html[data-theme="dark"] {
   }
 }
 
-@keyframes trackyPanelIn {
+@keyframes noteyBackdropIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-@keyframes trackyModalIn {
+@keyframes noteyMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes noteyModalIn {
   from {
     opacity: 0;
     transform: scale(0.98) translateY(6px);
@@ -214,13 +292,72 @@ html[data-theme="dark"] {
   }
 }
 
+@keyframes noteyDrawerRightIn {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes noteyDrawerLeftIn {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes noteyFadeSwap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes noteyStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
+/* Reduced-motion gate: preserve opacity feedback, kill movement/scale/blur */
 @media (prefers-reduced-motion: reduce) {
-  .tracky-panel-in,
+  .notey-backdrop-in,
+  .notey-menu-in,
   .tracky-modal-in,
+  .tracky-panel-in,
+  .notey-drawer-left-in,
+  .notey-fade-swap,
+  .notey-stagger-in {
+    animation: noteyBackdropIn 150ms ease-out both;
+    filter: none;
+  }
+
   .tracky-gradient-btn,
+  .notey-press,
   .tracky-card,
-  .tracky-input {
-    animation: none;
-    transition: none;
+  .tracky-input,
+  .notey-icon-swap > * {
+    transition-property: opacity, background-color, border-color, color;
+    transform: none !important;
+    filter: none !important;
   }
 }
