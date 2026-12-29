@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "notey",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "notey-db",
+      "database_id": "4ec6fafa-a214-4547-8a4d-85980ea862ce",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://notey.exohastport.workers.dev"
+  }
+}
