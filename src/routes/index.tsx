@@ -565,23 +565,30 @@ function NoteyApp() {
     return <AuthScreen onAuthenticated={() => void loadWorkspace()} />;
   }
 
+  const userInitials = data.user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "U";
+
   const sidebarContent = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-[var(--surface-subtle)]/70">
       {/* Brand header */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] px-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(15,23,42,0.12)] dark:border-white/15"
             style={{ background: "var(--brand-gradient)" }}
           >
-            <FileText className="h-4 w-4" aria-hidden="true" />
+            <FileText className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </div>
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tracking-tight text-[var(--text)]">
+              <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-[var(--text)]">
                 Notey
               </span>
-              <span className="rounded-md bg-[var(--brand-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--brand-solid)]">
+              <span className="rounded-md bg-[var(--brand-soft)] px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.02em] text-[var(--brand-solid)]">
                 AI
               </span>
             </div>
@@ -593,15 +600,15 @@ function NoteyApp() {
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
-          className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
+          className="notey-press rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] lg:hidden"
           aria-label="Close navigation menu"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
 
       {/* Scrollable nav */}
-      <div className="tracky-scroll flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+      <div className="tracky-scroll flex-1 overflow-y-auto px-2.5 py-3.5 space-y-6">
         {/* Views */}
         <nav aria-label="Views" className="space-y-0.5">
           {[
@@ -645,20 +652,27 @@ function NoteyApp() {
                   setMobileNavOpen(false);
                   setMobilePane("list");
                 }}
-                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`notey-press flex w-full items-center justify-between rounded-lg border py-1.5 pl-2 pr-2.5 text-[14px] font-medium lg:text-[13px] ${
                   active
-                    ? "bg-[var(--surface-hover)] text-[var(--text)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]/70"
+                    ? "border-transparent bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-border)]"
+                    : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 }`}
               >
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2.5">
                   <item.icon
-                    className={`h-3.5 w-3.5 shrink-0 ${active ? "text-[var(--brand-solid)]" : "text-[var(--text-muted)]"}`}
+                    className={`h-4 w-4 shrink-0 lg:h-[15px] lg:w-[15px] ${active ? "text-[var(--brand-solid)]" : "text-[var(--text-muted)]"}`}
+                    strokeWidth={active ? 2 : 1.75}
                     aria-hidden="true"
                   />
-                  {item.label}
+                  <span className="truncate">{item.label}</span>
                 </span>
-                <span className="tabular-nums font-mono text-[10px] text-[var(--text-muted)]">
+                <span
+                  className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none ${
+                    active
+                      ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-solid)]"
+                      : "text-[var(--text-muted)]"
+                  }`}
+                >
                   {item.count}
                 </span>
               </button>
@@ -668,21 +682,21 @@ function NoteyApp() {
 
         {/* Folders */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between px-2.5">
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          <div className="flex items-center justify-between px-2">
+            <span className="text-[11px] font-semibold tracking-[0.02em] text-[var(--text-muted)]">
               Folders
             </span>
             <button
               type="button"
               onClick={() => setAddingFolder((v) => !v)}
               aria-label="Add folder"
-              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="notey-press rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
             >
-              <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
           {addingFolder && (
-            <div className="flex items-center gap-1.5 px-1.5">
+            <div className="flex items-center gap-1.5 px-1 pb-1">
               <input
                 type="text"
                 value={newFolderName}
@@ -695,15 +709,15 @@ function NoteyApp() {
                   }
                 }}
                 placeholder="Research"
-                className="tracky-input py-1 text-base sm:text-xs"
+                className="tracky-input py-1.5 text-base sm:text-xs"
               />
               <button
                 type="button"
                 onClick={() => void handleCreateFolder()}
-                className="tracky-gradient-btn shrink-0 rounded-md p-1.5"
+                className="tracky-gradient-btn shrink-0 rounded-lg p-1.5"
                 aria-label="Create folder"
               >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -716,10 +730,10 @@ function NoteyApp() {
               return (
                 <div
                   key={folder.id}
-                  className={`group flex items-center justify-between rounded-md pr-1 transition ${
+                  className={`group flex items-center justify-between rounded-lg border pr-1.5 transition-[background-color,box-shadow] duration-150 ${
                     active
-                      ? "bg-[var(--surface-hover)]"
-                      : "hover:bg-[var(--surface-hover)]/70"
+                      ? "border-transparent bg-[var(--surface)] shadow-[var(--shadow-border)]"
+                      : "border-transparent hover:bg-[var(--surface-hover)]"
                   }`}
                 >
                   <button
@@ -731,36 +745,43 @@ function NoteyApp() {
                       setMobileNavOpen(false);
                       setMobilePane("list");
                     }}
-                    className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium ${
+                    className={`flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-2 pr-1 text-left text-[14px] font-medium lg:text-[13px] ${
                       active
                         ? "text-[var(--text)]"
-                        : "text-[var(--text-secondary)]"
+                        : "text-[var(--text-secondary)] group-hover:text-[var(--text)]"
                     }`}
                   >
                     <Folder
-                      className="h-3.5 w-3.5 shrink-0"
-                      style={{ color: folder.color }}
+                      className="h-4 w-4 shrink-0 lg:h-[15px] lg:w-[15px]"
+                      style={{
+                        color: folder.color,
+                        fill: active ? folder.color : "transparent",
+                        fillOpacity: active ? 0.16 : 0,
+                      }}
+                      strokeWidth={active ? 2 : 1.75}
                       aria-hidden="true"
                     />
                     <span className="truncate">{folder.name}</span>
                   </button>
-                  <span className="tabular-nums pr-1.5 font-mono text-[10px] text-[var(--text-muted)] group-hover:hidden">
-                    {count}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setConfirmDelete({
-                        kind: "folder",
-                        id: folder.id,
-                        name: folder.name,
-                      })
-                    }
-                    aria-label={`Delete folder ${folder.name}`}
-                    className="hidden rounded-md p-1 text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-600 group-hover:block"
-                  >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  <div className="relative flex shrink-0 items-center justify-end">
+                    <span className="tabular-nums px-1 font-mono text-[11px] text-[var(--text-muted)] transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
+                      {count}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDelete({
+                          kind: "folder",
+                          id: folder.id,
+                          name: folder.name,
+                        })
+                      }
+                      aria-label={`Delete folder ${folder.name}`}
+                      className="notey-press absolute right-0 rounded-md p-1 text-[var(--text-muted)] opacity-0 transition-opacity duration-150 hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -769,11 +790,11 @@ function NoteyApp() {
 
         {/* Tags */}
         {allTags.length > 0 && (
-          <div className="space-y-1.5">
-            <span className="px-2.5 text-[11px] font-medium text-[var(--text-muted)]">
+          <div className="space-y-2">
+            <span className="px-2 text-[11px] font-semibold tracking-[0.02em] text-[var(--text-muted)]">
               Tags
             </span>
-            <div className="flex flex-wrap gap-1 px-2">
+            <div className="flex flex-wrap gap-1.5 px-1.5">
               {allTags.slice(0, 14).map(([tag, count]) => {
                 const active = selectedTag === tag;
                 return (
@@ -787,13 +808,17 @@ function NoteyApp() {
                       setMobileNavOpen(false);
                       setMobilePane("list");
                     }}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                    className={`notey-press inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11.5px] font-medium leading-none ${
                       active
-                        ? "bg-[var(--brand-solid)] text-white"
-                        : "bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                        ? "border-transparent bg-[var(--brand-solid)] text-white shadow-xs"
+                        : "border-transparent bg-[var(--surface)] text-[var(--text-secondary)] shadow-[var(--shadow-border)] hover:text-[var(--text)]"
                     }`}
                   >
-                    <Hash className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
+                    <Hash
+                      className="h-2.5 w-2.5 shrink-0 opacity-65"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
                     <span>{tag}</span>
                     <span className="tabular-nums opacity-60">{count}</span>
                   </button>
@@ -803,70 +828,90 @@ function NoteyApp() {
           </div>
         )}
 
-        {/* Integrations / tools */}
-        <div className="space-y-0.5 border-t border-[var(--border)] pt-3">
-          <button
-            type="button"
-            onClick={() => {
-              setShowSnippetsModal(true);
-              setMobileNavOpen(false);
-            }}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
-          >
-            <Code2 className="h-3.5 w-3.5 shrink-0 text-[var(--brand-solid)]" aria-hidden="true" />
-            <span>Snippets and prompts</span>
-            <span className="tabular-nums ml-auto font-mono text-[10px] text-[var(--text-muted)]">
-              {data.snippets.length}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowAiModal(true);
-              setMobileNavOpen(false);
-            }}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
-          >
-            <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--brand-solid)]" aria-hidden="true" />
-            <span>AI and API (MCP)</span>
-            <span className="tabular-nums ml-auto rounded-md bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300">
-              {data.apiKeys.length}
-            </span>
-          </button>
+        {/* Tools & AI */}
+        <div className="space-y-1.5">
+          <span className="px-2 text-[11px] font-semibold tracking-[0.02em] text-[var(--text-muted)]">
+            Tools
+          </span>
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setShowSnippetsModal(true);
+                setMobileNavOpen(false);
+              }}
+              className="notey-press flex w-full items-center gap-2.5 rounded-lg border border-transparent py-1.5 pl-2 pr-2.5 text-[14px] font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] lg:text-[13px]"
+            >
+              <Code2
+                className="h-4 w-4 shrink-0 text-[var(--brand-solid)] lg:h-[15px] lg:w-[15px]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">Snippets and prompts</span>
+              <span className="tabular-nums ml-auto font-mono text-[11px] text-[var(--text-muted)]">
+                {data.snippets.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAiModal(true);
+                setMobileNavOpen(false);
+              }}
+              className="notey-press flex w-full items-center gap-2.5 rounded-lg border border-transparent py-1.5 pl-2 pr-2.5 text-[14px] font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] lg:text-[13px]"
+            >
+              <Bot
+                className="h-4 w-4 shrink-0 text-[var(--brand-solid)] lg:h-[15px] lg:w-[15px]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">AI and API (MCP)</span>
+              <span className="tabular-nums ml-auto rounded-md bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] leading-none text-sky-700 dark:text-sky-300">
+                {data.apiKeys.length}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-[var(--text)]">
-            {data.user.name}
-          </p>
-          <p className="truncate text-[11px] text-[var(--text-muted)]">
-            {data.user.email}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-          >
-            {darkMode ? (
-              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            aria-label="Sign out"
-            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-red-600"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+      {/* Footer user card */}
+      <div className="border-t border-[var(--border)] bg-[var(--surface)]/80 p-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-transparent bg-[var(--surface)] px-2 py-1.5 shadow-[var(--shadow-border)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[11px] font-semibold text-[var(--brand-solid)] ring-1 ring-inset ring-black/5 dark:ring-white/10">
+              {userInitials}
+            </div>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[12.5px] font-semibold text-[var(--text)]">
+                {data.user.name}
+              </p>
+              <p className="truncate text-[11px] text-[var(--text-muted)]">
+                {data.user.email}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              className="notey-press flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            >
+              {darkMode ? (
+                <Sun className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              aria-label="Sign out"
+              className="notey-press flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-600"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -884,7 +929,7 @@ function NoteyApp() {
     <div className="flex h-dvh overflow-hidden bg-[var(--bg-shell)] text-[var(--text)]">
       {/* Desktop Collapsible Sidebar */}
       {desktopSidebarOpen && (
-        <aside className="hidden w-56 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
+        <aside className="hidden w-60 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
           {sidebarContent}
         </aside>
       )}
