@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Archive,
+  ArrowLeft,
   Bot,
   Check,
   CheckSquare,
@@ -20,6 +21,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  MoreHorizontal,
+  PanelLeft,
   Pin,
   Plus,
   Quote,
@@ -34,6 +37,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiApiPanel } from "@/components/AiApiPanel";
 import { AuthScreen } from "@/components/AuthScreen";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
 import { MarkdownPreview } from "@/components/MarkdownPreview";
 import { SnippetsPanel } from "@/components/SnippetsPanel";
@@ -66,6 +70,7 @@ function NoteyApp() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<"list" | "editor">("list");
 
   // Editor state
   const [draftTitle, setDraftTitle] = useState("");
@@ -74,33 +79,71 @@ function NoteyApp() {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
     "idle"
   );
-  const [editorMode, setEditorMode] = useState<EditorMode>("split");
+  const [editorMode, setEditorMode] = useState<EditorMode>("edit");
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // UI chrome
   const [darkMode, setDarkMode] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showSnippetsModal, setShowSnippetsModal] = useState(false);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { id: string; kind: "note"; name: string }
+    | { id: string; kind: "folder"; name: string }
+    | null
+  >(null);
   const [newFolderName, setNewFolderName] = useState("");
   const [addingFolder, setAddingFolder] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
+      setToast((prev) => (prev === msg ? "" : prev));
     }, 2400);
   }, []);
+
+  // Close More dropdown on outside click or Escape
+  useEffect(() => {
+    if (!moreMenuOpen) {
+      return;
+    }
+    const onDown = (e: MouseEvent) => {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [moreMenuOpen]);
 
   useEffect(() => {
     const saved = localStorage.getItem("notey-theme");
     if (saved === "dark") {
       setDarkMode(true);
       document.documentElement.setAttribute("data-theme", "dark");
+    }
+    // Use comfortable Split view automatically on wide desktop screens
+    if (window.innerWidth >= 1400) {
+      setEditorMode("split");
     }
   }, []);
 
@@ -157,7 +200,6 @@ function NoteyApp() {
     return data.notes.find((n) => n.id === selectedNoteId) ?? null;
   }, [data, selectedNoteId]);
 
-  // Sync draft editor fields when switching notes
   useEffect(() => {
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -175,7 +217,6 @@ function NoteyApp() {
     }
   }, [activeNote?.id]);
 
-  // Compute all unique tags
   const allTags = useMemo(() => {
     if (!data) {
       return [];
@@ -192,7 +233,6 @@ function NoteyApp() {
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
   }, [data]);
 
-  // Filter notes
   const filteredNotes = useMemo(() => {
     if (!data) {
       return [];
@@ -342,13 +382,14 @@ function NoteyApp() {
     );
     setViewFilter("all");
     setSelectedNoteId(json.note.id);
+    setMobilePane("editor");
     if (editorMode === "preview") {
-      setEditorMode("split");
+      setEditorMode("edit");
     }
     showToast(fromTemplate ? "Note created from template" : "Note created");
   };
 
-  const handleDeleteNote = async (noteId: string) => {
+  const executeDeleteNote = async (noteId: string) => {
     const res = await fetch(`/api/notes?id=${encodeURIComponent(noteId)}`, {
       method: "DELETE",
     });
@@ -363,9 +404,11 @@ function NoteyApp() {
       const nextNotes = prev.notes.filter((n) => n.id !== noteId);
       if (selectedNoteId === noteId) {
         setSelectedNoteId(nextNotes[0]?.id ?? null);
+        setMobilePane("list");
       }
       return { ...prev, notes: nextNotes };
     });
+    setConfirmDelete(null);
     showToast("Note deleted");
   };
 
@@ -394,7 +437,7 @@ function NoteyApp() {
     }
   };
 
-  const handleDeleteFolder = async (folderId: string) => {
+  const executeDeleteFolder = async (folderId: string) => {
     const res = await fetch(
       `/api/folders?id=${encodeURIComponent(folderId)}`,
       { method: "DELETE" }
@@ -404,6 +447,7 @@ function NoteyApp() {
         setSelectedFolderId(null);
       }
       await loadWorkspace(activeWorkspaceId);
+      setConfirmDelete(null);
       showToast("Folder deleted");
     }
   };
@@ -502,7 +546,7 @@ function NoteyApp() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-shell)]">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--bg-shell)]">
         <Loader2 className="h-5 w-5 animate-spin text-[var(--text-muted)]" />
       </div>
     );
@@ -514,25 +558,25 @@ function NoteyApp() {
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      {/* Brand */}
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)]">
-        <div className="flex items-center gap-2">
+      {/* Brand header */}
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] px-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-sm"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
             style={{ background: "var(--brand-gradient)" }}
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div className="leading-tight">
+          <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-bold tracking-tight text-[var(--text)]">
                 Notey
               </span>
-              <span className="rounded-full bg-[var(--brand-soft)] px-1.5 py-0.2 text-[9px] font-semibold uppercase text-[var(--brand-solid)]">
+              <span className="rounded-md bg-[var(--brand-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--brand-solid)]">
                 AI
               </span>
             </div>
-            <p className="truncate text-[11px] text-[var(--text-muted)] max-w-[130px]">
+            <p className="truncate text-[11px] text-[var(--text-muted)]">
               {data.workspace.name}
             </p>
           </div>
@@ -540,21 +584,21 @@ function NoteyApp() {
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
-          className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
-          aria-label="Close sidebar"
+          className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
+          aria-label="Close navigation menu"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Scrollable nav */}
       <div className="tracky-scroll flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
         {/* Views */}
-        <div className="space-y-0.5">
+        <nav aria-label="Views" className="space-y-0.5">
           {[
             {
               id: "all" as const,
-              label: "All Notes",
+              label: "All notes",
               icon: FileText,
               count: data.notes.filter((n) => !n.isArchived).length,
             },
@@ -590,42 +634,46 @@ function NoteyApp() {
                   setSelectedFolderId(null);
                   setSelectedTag(null);
                   setMobileNavOpen(false);
+                  setMobilePane("list");
                 }}
-                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                   active
-                    ? "bg-[var(--brand-soft)] text-[var(--brand-solid)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                    ? "bg-[var(--surface-hover)] text-[var(--text)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]/70"
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <item.icon className="h-3.5 w-3.5" />
+                  <item.icon
+                    className={`h-3.5 w-3.5 shrink-0 ${active ? "text-[var(--brand-solid)]" : "text-[var(--text-muted)]"}`}
+                    aria-hidden="true"
+                  />
                   {item.label}
                 </span>
-                <span className="font-mono text-[10px] opacity-70">
+                <span className="tabular-nums font-mono text-[10px] text-[var(--text-muted)]">
                   {item.count}
                 </span>
               </button>
             );
           })}
-        </div>
+        </nav>
 
         {/* Folders */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between px-2.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
               Folders
             </span>
             <button
               type="button"
               onClick={() => setAddingFolder((v) => !v)}
               aria-label="Add folder"
-              className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
             >
-              <FolderPlus className="h-3.5 w-3.5" />
+              <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           {addingFolder && (
-            <div className="flex items-center gap-1 px-1.5 py-1">
+            <div className="flex items-center gap-1.5 px-1.5">
               <input
                 type="text"
                 value={newFolderName}
@@ -633,18 +681,20 @@ function NoteyApp() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     void handleCreateFolder();
+                  } else if (e.key === "Escape") {
+                    setAddingFolder(false);
                   }
                 }}
                 placeholder="Research"
-                className="tracky-input py-1 text-xs"
+                className="tracky-input py-1 text-base sm:text-xs"
               />
               <button
                 type="button"
                 onClick={() => void handleCreateFolder()}
-                className="tracky-gradient-btn rounded-md p-1.5"
+                className="tracky-gradient-btn shrink-0 rounded-md p-1.5"
                 aria-label="Create folder"
               >
-                <Check className="h-3 w-3" />
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -657,7 +707,11 @@ function NoteyApp() {
               return (
                 <div
                   key={folder.id}
-                  className="group flex items-center justify-between rounded-lg pr-1 hover:bg-[var(--surface-hover)]"
+                  className={`group flex items-center justify-between rounded-md pr-1 transition ${
+                    active
+                      ? "bg-[var(--surface-hover)]"
+                      : "hover:bg-[var(--surface-hover)]/70"
+                  }`}
                 >
                   <button
                     type="button"
@@ -666,29 +720,37 @@ function NoteyApp() {
                       setSelectedFolderId(folder.id);
                       setSelectedTag(null);
                       setMobileNavOpen(false);
+                      setMobilePane("list");
                     }}
-                    className={`flex flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                    className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium ${
                       active
-                        ? "bg-[var(--brand-soft)] text-[var(--brand-solid)]"
+                        ? "text-[var(--text)]"
                         : "text-[var(--text-secondary)]"
                     }`}
                   >
                     <Folder
                       className="h-3.5 w-3.5 shrink-0"
                       style={{ color: folder.color }}
+                      aria-hidden="true"
                     />
                     <span className="truncate">{folder.name}</span>
                   </button>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)] group-hover:hidden pr-1.5">
+                  <span className="tabular-nums pr-1.5 font-mono text-[10px] text-[var(--text-muted)] group-hover:hidden">
                     {count}
                   </span>
                   <button
                     type="button"
-                    onClick={() => void handleDeleteFolder(folder.id)}
+                    onClick={() =>
+                      setConfirmDelete({
+                        kind: "folder",
+                        id: folder.id,
+                        name: folder.name,
+                      })
+                    }
                     aria-label={`Delete folder ${folder.name}`}
-                    className="hidden rounded p-1 text-[var(--text-muted)] hover:text-red-500 group-hover:block"
+                    className="hidden rounded-md p-1 text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-600 group-hover:block"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </div>
               );
@@ -699,7 +761,7 @@ function NoteyApp() {
         {/* Tags */}
         {allTags.length > 0 && (
           <div className="space-y-1.5">
-            <span className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="px-2.5 text-[11px] font-medium text-[var(--text-muted)]">
               Tags
             </span>
             <div className="flex flex-wrap gap-1 px-2">
@@ -714,16 +776,17 @@ function NoteyApp() {
                       setSelectedFolderId(null);
                       setViewFilter("all");
                       setMobileNavOpen(false);
+                      setMobilePane("list");
                     }}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
                       active
                         ? "bg-[var(--brand-solid)] text-white"
                         : "bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text)]"
                     }`}
                   >
-                    <Hash className="h-2.5 w-2.5 opacity-70" />
-                    {tag}
-                    <span className="opacity-60">{count}</span>
+                    <Hash className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
+                    <span>{tag}</span>
+                    <span className="tabular-nums opacity-60">{count}</span>
                   </button>
                 );
               })}
@@ -731,19 +794,19 @@ function NoteyApp() {
           </div>
         )}
 
-        {/* Tools */}
-        <div className="space-y-1 pt-2 border-t border-[var(--border)]">
+        {/* Integrations / tools */}
+        <div className="space-y-0.5 border-t border-[var(--border)] pt-3">
           <button
             type="button"
             onClick={() => {
               setShowSnippetsModal(true);
               setMobileNavOpen(false);
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
           >
-            <Code2 className="h-3.5 w-3.5 text-[var(--brand-solid)]" />
-            Snippets & Prompts
-            <span className="ml-auto font-mono text-[10px] text-[var(--text-muted)]">
+            <Code2 className="h-3.5 w-3.5 shrink-0 text-[var(--brand-solid)]" aria-hidden="true" />
+            <span>Snippets and prompts</span>
+            <span className="tabular-nums ml-auto font-mono text-[10px] text-[var(--text-muted)]">
               {data.snippets.length}
             </span>
           </button>
@@ -753,11 +816,11 @@ function NoteyApp() {
               setShowAiModal(true);
               setMobileNavOpen(false);
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
           >
-            <Bot className="h-3.5 w-3.5 text-[var(--brand-solid)]" />
-            AI & API (MCP)
-            <span className="ml-auto rounded-full bg-sky-500/15 px-1.5 py-0.2 font-mono text-[9px] text-sky-600 dark:text-sky-300">
+            <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--brand-solid)]" aria-hidden="true" />
+            <span>AI and API (MCP)</span>
+            <span className="tabular-nums ml-auto rounded-md bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300">
               {data.apiKeys.length}
             </span>
           </button>
@@ -765,115 +828,128 @@ function NoteyApp() {
       </div>
 
       {/* Footer */}
-      <div className="border-t border-[var(--border)] px-3 py-2.5 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5">
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-[var(--text)]">
             {data.user.name}
           </p>
-          <p className="truncate text-[10px] text-[var(--text-muted)]">
+          <p className="truncate text-[11px] text-[var(--text-muted)]">
             {data.user.email}
           </p>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
           >
             {darkMode ? (
-              <Sun className="h-3.5 w-3.5" />
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <Moon className="h-3.5 w-3.5" />
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
           <button
             type="button"
             onClick={() => void handleSignOut()}
             aria-label="Sign out"
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-red-500"
+            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-red-600"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
     </div>
   );
 
+  const currentViewLabel = selectedFolderId
+    ? data.folders.find((f) => f.id === selectedFolderId)?.name || "Folder"
+    : selectedTag
+      ? `#${selectedTag}`
+      : viewFilter === "all"
+        ? "All notes"
+        : viewFilter;
+
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--bg-shell)] text-[var(--text)]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
-        {sidebarContent}
-      </aside>
+    <div className="flex h-dvh overflow-hidden bg-[var(--bg-shell)] text-[var(--text)]">
+      {/* Desktop Collapsible Sidebar */}
+      {desktopSidebarOpen && (
+        <aside className="hidden w-56 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
+          {sidebarContent}
+        </aside>
+      )}
 
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="w-64 border-r border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+          <div className="w-64 max-w-[82vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
             {sidebarContent}
           </div>
           <button
             type="button"
-            aria-label="Close overlay"
-            className="flex-1 bg-black/30"
+            aria-label="Close navigation overlay"
+            className="flex-1 bg-black/35"
             onClick={() => setMobileNavOpen(false)}
           />
         </div>
       )}
 
       {/* Middle Note List Pane */}
-      <section className="flex w-full shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface-subtle)] md:w-72 lg:w-80">
-        {/* Search & New */}
-        <div className="flex items-center gap-2 border-b border-[var(--border)] p-3">
+      <section
+        aria-label="Notes list"
+        className={`${
+          mobilePane === "editor" ? "hidden md:flex" : "flex"
+        } w-full shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface-subtle)] md:w-72`}
+      >
+        {/* Top search bar */}
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border)] px-3">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open menu"
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
+            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] lg:hidden"
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notes…"
-              className="tracky-input py-1.5 pl-8 text-xs"
+              aria-label="Search notes"
+              className="tracky-input py-1.5 pl-8 pr-2.5 text-base sm:text-xs"
             />
           </div>
           <button
             type="button"
             onClick={() => void handleCreateNote()}
             aria-label="Create new note"
-            className="tracky-gradient-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+            className="tracky-gradient-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Filter heading */}
+        {/* List meta header */}
         <div className="flex items-center justify-between px-3.5 py-2 text-[11px] font-medium text-[var(--text-muted)]">
-          <span className="capitalize">
-            {selectedFolderId
-              ? data.folders.find((f) => f.id === selectedFolderId)?.name ||
-                "Folder"
-              : selectedTag
-                ? `#${selectedTag}`
-                : viewFilter === "all"
-                  ? "All Notes"
-                  : viewFilter}
-          </span>
-          <span className="font-mono">{filteredNotes.length}</span>
+          <span className="truncate capitalize">{currentViewLabel}</span>
+          <span className="tabular-nums font-mono">{filteredNotes.length}</span>
         </div>
 
         {/* Notes list */}
-        <div className="tracky-scroll flex-1 overflow-y-auto px-2 pb-4 space-y-1.5">
+        <div className="tracky-scroll flex-1 overflow-y-auto px-2 pb-4 space-y-1">
           {filteredNotes.length === 0 ? (
-            <div className="px-4 py-12 text-center space-y-2">
-              <FileText className="mx-auto h-6 w-6 text-[var(--text-muted)] opacity-60" />
+            <div className="px-4 py-14 text-center space-y-2">
+              <FileText
+                className="mx-auto h-6 w-6 text-[var(--text-muted)] opacity-50"
+                aria-hidden="true"
+              />
               {searchQuery.trim() ? (
                 <>
                   <p className="text-xs text-[var(--text-muted)]">
@@ -917,19 +993,25 @@ function NoteyApp() {
                 <button
                   key={note.id}
                   type="button"
-                  onClick={() => setSelectedNoteId(note.id)}
-                  className={`w-full rounded-xl p-3 text-left transition border ${
+                  onClick={() => {
+                    setSelectedNoteId(note.id);
+                    setMobilePane("editor");
+                  }}
+                  className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${
                     isSelected
-                      ? "bg-[var(--surface)] border-[var(--brand-solid)]/40 shadow-[var(--shadow-sm)]"
-                      : "bg-transparent border-transparent hover:bg-[var(--surface)]/70"
+                      ? "border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-sm)]"
+                      : "border-transparent bg-transparent hover:bg-[var(--surface)]/70"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="truncate text-sm font-semibold text-[var(--text)]">
-                      {note.title || "Untitled Note"}
+                    <h3 className="min-w-0 truncate text-[13px] font-semibold text-[var(--text)]">
+                      {note.title || "Untitled note"}
                     </h3>
                     {note.isPinned && (
-                      <Pin className="h-3 w-3 shrink-0 text-[var(--brand-solid)] mt-0.5" />
+                      <Pin
+                        className="mt-0.5 h-3 w-3 shrink-0 text-[var(--brand-solid)]"
+                        aria-label="Pinned"
+                      />
                     )}
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
@@ -937,27 +1019,30 @@ function NoteyApp() {
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
                     <span
-                      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium ${
                         note.authorType === "ai"
-                          ? "bg-sky-500/15 text-sky-600 dark:text-sky-300"
+                          ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
                           : "bg-[var(--surface-hover)] text-[var(--text-secondary)]"
                       }`}
                     >
                       {note.authorType === "ai" ? (
-                        <Bot className="h-2.5 w-2.5" />
+                        <Bot className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       ) : (
-                        <User className="h-2.5 w-2.5" />
+                        <User className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       )}
                       {note.authorType === "ai" ? "AI" : "Human"}
                     </span>
                     {check.total > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-1.5 py-0.5 font-mono text-emerald-700 dark:text-emerald-300">
-                        <CheckSquare className="h-2.5 w-2.5" />
+                      <span className="tabular-nums inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-mono text-emerald-700 dark:text-emerald-300">
+                        <CheckSquare className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         {check.done}/{check.total}
                       </span>
                     )}
                     {note.isPublic && (
-                      <Globe className="h-3 w-3 text-[var(--brand-solid)]" />
+                      <Globe
+                        className="h-3 w-3 shrink-0 text-[var(--brand-solid)]"
+                        aria-label="Shared publicly"
+                      />
                     )}
                     <span className="ml-auto text-[var(--text-muted)]">
                       {formatRelativeTime(note.updatedAt)}
@@ -970,32 +1055,62 @@ function NoteyApp() {
         </div>
       </section>
 
-      {/* Right Editor Pane */}
-      <main className="hidden flex-1 flex-col overflow-hidden bg-[var(--surface)] md:flex">
+      {/* Right Editor Pane — visible on mobile when mobilePane === "editor" */}
+      <main
+        className={`${
+          mobilePane === "editor" ? "flex" : "hidden md:flex"
+        } min-w-0 flex-1 flex-col overflow-hidden bg-[var(--surface)]`}
+      >
         {!activeNote ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <FileText className="h-10 w-10 text-[var(--text-muted)] opacity-50" />
+            <FileText
+              className="h-10 w-10 text-[var(--text-muted)] opacity-40"
+              aria-hidden="true"
+            />
             <h2 className="text-base font-semibold text-[var(--text)]">
               Select or create a note
             </h2>
             <p className="max-w-xs text-xs text-[var(--text-muted)]">
-              Write in Markdown, track checklists, or connect your AI agent via
-              REST API or MCP.
+              Write in Markdown, track checklists, or connect AI agents via REST
+              API or MCP.
             </p>
             <button
               type="button"
               onClick={() => void handleCreateNote()}
-              className="tracky-gradient-btn mt-1 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
+              className="tracky-gradient-btn mt-1 inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-xs font-medium"
             >
-              <Plus className="h-3.5 w-3.5" />
-              New Note
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              New note
             </button>
           </div>
         ) : (
           <>
-            {/* Top action bar */}
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2.5">
-              <div className="flex items-center gap-2 min-w-0">
+            {/* Clean shadcn/ui Editor Header */}
+            <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3 sm:px-4">
+              <div className="flex min-w-0 items-center gap-1.5">
+                {/* Mobile Back button */}
+                <button
+                  type="button"
+                  onClick={() => setMobilePane("list")}
+                  aria-label="Back to notes list"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] md:hidden"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Notes
+                </button>
+
+                {/* Desktop Sidebar Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setDesktopSidebarOpen((v) => !v)}
+                  aria-label={
+                    desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"
+                  }
+                  className="hidden rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] lg:inline-flex"
+                >
+                  <PanelLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+
                 {/* Folder selector */}
                 <select
                   value={activeNote.folderId || ""}
@@ -1004,8 +1119,8 @@ function NoteyApp() {
                       folderId: e.target.value || null,
                     })
                   }
-                  aria-label="Select folder"
-                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-1 text-xs text-[var(--text-secondary)] outline-none"
+                  aria-label="Note folder"
+                  className="hidden rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-1 text-xs text-[var(--text-secondary)] outline-none hover:bg-[var(--surface-hover)] sm:block"
                 >
                   <option value="">Unfiled</option>
                   {data.folders.map((f) => (
@@ -1016,7 +1131,7 @@ function NoteyApp() {
                 </select>
 
                 {/* Save state */}
-                <span className="text-[11px] text-[var(--text-muted)]">
+                <span className="tabular-nums truncate px-1.5 text-[11px] text-[var(--text-muted)]">
                   {saveState === "saving"
                     ? "Saving…"
                     : saveState === "saved"
@@ -1025,15 +1140,23 @@ function NoteyApp() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1">
-                {/* Mode switcher */}
-                <div className="mr-1 inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5 text-[11px] font-medium">
+              <div className="flex shrink-0 items-center gap-1.5">
+                {/* Segmented mode switcher (shadcn Tabs style) */}
+                <div
+                  role="tablist"
+                  aria-label="Editor view mode"
+                  className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5 text-[11px] font-medium"
+                >
                   {(["edit", "split", "preview"] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
+                      role="tab"
+                      aria-selected={editorMode === m}
                       onClick={() => setEditorMode(m)}
-                      className={`rounded-md px-2 py-1 capitalize transition ${
+                      className={`${
+                        m === "split" ? "hidden sm:inline-flex" : "inline-flex"
+                      } items-center rounded-md px-2.5 py-1 capitalize transition ${
                         editorMode === m
                           ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                           : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -1048,113 +1171,160 @@ function NoteyApp() {
                   <button
                     type="button"
                     onClick={() => void handleCreateNote(activeNote)}
-                    className="tracky-gradient-btn mr-1 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium"
+                    className="tracky-gradient-btn hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium sm:inline-flex"
                   >
-                    <Copy className="h-3 w-3" />
-                    Use Template
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    Use template
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    void persistNote(activeNote.id, {
-                      title: draftTitle.trim() || "Untitled Note",
-                      content: draftContent,
-                      saveRevision: true,
-                      changeSummary: "Manual snapshot",
-                    }).then((n) => {
-                      if (n) {
-                        showToast(`Saved snapshot v${n.version}`);
-                      }
-                    })
-                  }
-                  title="Save version snapshot"
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                >
-                  <Save className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowHistoryDrawer(true)}
-                  title="Version history"
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                >
-                  <History className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void persistNote(activeNote.id, {
-                      isPinned: !activeNote.isPinned,
-                    })
-                  }
-                  title={activeNote.isPinned ? "Unpin note" : "Pin note"}
-                  className={`rounded-lg p-1.5 transition ${
-                    activeNote.isPinned
-                      ? "bg-[var(--brand-soft)] text-[var(--brand-solid)]"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
-                  }`}
-                >
-                  <Pin className="h-4 w-4" />
-                </button>
+                {/* Share primary utility button */}
                 <button
                   type="button"
                   onClick={() => void handleToggleShare()}
-                  title={
+                  aria-label={
                     activeNote.isPublic
-                      ? "Public share enabled (click to disable)"
-                      : "Share publicly"
+                      ? "Disable public link"
+                      : "Enable public link"
                   }
-                  className={`rounded-lg p-1.5 transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
                     activeNote.isPublic
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
                   }`}
                 >
                   {shareCopied ? (
-                    <Check className="h-4 w-4" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
-                    <Share2 className="h-4 w-4" />
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
+                  <span className="hidden sm:inline">
+                    {activeNote.isPublic ? "Shared" : "Share"}
+                  </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadMd}
-                  title="Download Markdown"
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                >
-                  <Download className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void persistNote(activeNote.id, {
-                      isArchived: !activeNote.isArchived,
-                    }).then(() =>
-                      showToast(
-                        activeNote.isArchived ? "Note restored" : "Archived"
-                      )
-                    )
-                  }
-                  title={activeNote.isArchived ? "Unarchive" : "Archive"}
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                >
-                  <Archive className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteNote(activeNote.id)}
-                  title="Delete note"
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-500"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+
+                {/* Overflow More menu for secondary actions */}
+                <div ref={moreMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMoreMenuOpen((v) => !v)}
+                    aria-label="More note actions"
+                    aria-expanded={moreMenuOpen}
+                    aria-haspopup="menu"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition hover:bg-[var(--surface-hover)]"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </button>
+
+                  {moreMenuOpen && (
+                    <div
+                      role="menu"
+                      className="tracky-modal-in absolute right-0 top-10 z-30 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-float)]"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          void persistNote(activeNote.id, {
+                            title: draftTitle.trim() || "Untitled note",
+                            content: draftContent,
+                            saveRevision: true,
+                            changeSummary: "Manual snapshot",
+                          }).then((n) => {
+                            if (n) {
+                              showToast(`Saved snapshot v${n.version}`);
+                            }
+                          });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      >
+                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                        Save snapshot
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setShowHistoryDrawer(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      >
+                        <History className="h-3.5 w-3.5" aria-hidden="true" />
+                        Version history
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          void persistNote(activeNote.id, {
+                            isPinned: !activeNote.isPinned,
+                          });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      >
+                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {activeNote.isPinned ? "Unpin note" : "Pin note"}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          handleDownloadMd();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Download Markdown
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          void persistNote(activeNote.id, {
+                            isArchived: !activeNote.isArchived,
+                          }).then(() =>
+                            showToast(
+                              activeNote.isArchived
+                                ? "Note restored"
+                                : "Note archived"
+                            )
+                          );
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      >
+                        <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                        {activeNote.isArchived ? "Unarchive note" : "Archive note"}
+                      </button>
+                      <div className="my-1 border-t border-[var(--border)]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setConfirmDelete({
+                            kind: "note",
+                            id: activeNote.id,
+                            name: activeNote.title || "Untitled note",
+                          });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Delete note
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </header>
 
-            {/* Title & Tags row */}
-            <div className="border-b border-[var(--border)] px-6 py-3.5 space-y-2">
+            {/* Title & Metadata header */}
+            <div className="border-b border-[var(--border)] px-5 py-4 sm:px-8 space-y-2.5">
               <input
                 type="text"
                 value={draftTitle}
@@ -1163,12 +1333,16 @@ function NoteyApp() {
                   setDraftTitle(val);
                   scheduleAutoSave(activeNote.id, val, draftContent, draftTags);
                 }}
-                placeholder="Note title…"
+                placeholder="Untitled note"
+                aria-label="Note title"
                 className="w-full bg-transparent text-2xl font-bold tracking-tight text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/50"
               />
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 flex-1 min-w-[180px]">
-                  <Hash className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <div className="flex min-w-[160px] flex-1 items-center gap-1.5">
+                  <Hash
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
                     value={draftTags}
@@ -1182,89 +1356,98 @@ function NoteyApp() {
                         val
                       );
                     }}
-                    placeholder="Add tags (comma-separated)…"
-                    className="w-full bg-transparent text-xs text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]/70"
+                    placeholder="spec, ai, draft"
+                    aria-label="Note tags"
+                    className="w-full bg-transparent text-base text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]/60 sm:text-xs"
                   />
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
                     activeNote.authorType === "ai"
-                      ? "bg-sky-500/15 text-sky-600 dark:text-sky-300"
+                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
                       : "bg-[var(--surface-hover)] text-[var(--text-secondary)]"
                   }`}
                 >
                   {activeNote.authorType === "ai" ? (
-                    <Bot className="h-2.5 w-2.5" />
+                    <Bot className="h-3 w-3 shrink-0" aria-hidden="true" />
                   ) : (
-                    <User className="h-2.5 w-2.5" />
+                    <User className="h-3 w-3 shrink-0" aria-hidden="true" />
                   )}
-                  Last edit: {activeNote.authorName}
+                  {activeNote.authorName}
                 </span>
                 {activeNote.isPublic && activeNote.shareSlug && (
                   <a
                     href={`/s/${activeNote.shareSlug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
+                    className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-300"
                   >
-                    <Eye className="h-2.5 w-2.5" />
-                    Public link
+                    <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    View public link
                   </a>
                 )}
               </div>
             </div>
 
-            {/* Formatting toolbar (only in edit/split) */}
+            {/* Clean Formatting Toolbar (edit/split only) */}
             {editorMode !== "preview" && (
-              <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--surface-subtle)]/60 px-5 py-1.5 text-xs">
+              <div
+                role="toolbar"
+                aria-label="Markdown formatting"
+                className="flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--surface-subtle)]/60 px-4 py-1.5 text-xs sm:px-7"
+              >
                 <button
                   type="button"
                   onClick={() => insertMarkdown("\n## Heading\n")}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                  aria-label="Insert heading 2"
+                  className="inline-flex h-8 items-center justify-center rounded-md px-2 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
-                  <Heading2 className="h-3.5 w-3.5" />
-                  H2
+                  <Heading2 className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => insertMarkdown("**bold**")}
-                  className="rounded-md px-2 py-1 font-bold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                  aria-label="Insert bold text"
+                  className="inline-flex h-8 items-center justify-center rounded-md px-2.5 font-bold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
                   B
                 </button>
                 <button
                   type="button"
                   onClick={() => insertMarkdown("\n- [ ] Task item")}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                  aria-label="Insert checklist item"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
-                  <CheckSquare className="h-3.5 w-3.5" />
-                  Checklist
+                  <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Checklist</span>
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     insertMarkdown("\n```bash\n# command here\n```\n")
                   }
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                  aria-label="Insert code block"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
-                  <Code2 className="h-3.5 w-3.5" />
-                  Code
+                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Code</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => insertMarkdown("\n> Quote\n")}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+                  aria-label="Insert quote"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
                 >
-                  <Quote className="h-3.5 w-3.5" />
-                  Quote
+                  <Quote className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Quote</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowSnippetsModal(true)}
-                  className="ml-auto inline-flex items-center gap-1 rounded-md bg-[var(--brand-soft)] px-2 py-1 font-medium text-[var(--brand-solid)] hover:opacity-90"
+                  className="ml-auto inline-flex h-8 items-center gap-1 rounded-md bg-[var(--brand-soft)] px-2.5 font-medium text-[var(--brand-solid)] transition hover:opacity-90"
                 >
-                  <Plus className="h-3 w-3" />
-                  Insert Snippet
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Insert snippet
                 </button>
               </div>
             )}
@@ -1272,14 +1455,14 @@ function NoteyApp() {
             {/* Editor / Preview body */}
             <div
               className={`grid flex-1 overflow-hidden ${
-                editorMode === "split" ? "grid-cols-2" : "grid-cols-1"
+                editorMode === "split" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
               }`}
             >
               {editorMode !== "preview" && (
                 <div
-                  className={`flex flex-col overflow-hidden ${
+                  className={`flex min-w-0 flex-col overflow-hidden ${
                     editorMode === "split"
-                      ? "border-r border-[var(--border)]"
+                      ? "border-b border-[var(--border)] sm:border-b-0 sm:border-r"
                       : ""
                   }`}
                 >
@@ -1296,14 +1479,15 @@ function NoteyApp() {
                         draftTags
                       );
                     }}
-                    placeholder="Start writing in Markdown… Use - [ ] for checklists, ``` for code blocks."
-                    className="tracky-scroll h-full w-full resize-none bg-transparent p-6 font-mono text-[13.5px] leading-relaxed text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60"
+                    placeholder="Start writing in Markdown… Use - [ ] for checklists and ``` for code blocks."
+                    aria-label="Note content"
+                    className="tracky-scroll h-full w-full resize-none bg-transparent px-5 py-5 font-mono text-base leading-relaxed text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 sm:px-8 sm:text-[13.5px]"
                   />
                 </div>
               )}
 
               {editorMode !== "edit" && (
-                <div className="tracky-scroll h-full overflow-y-auto p-6">
+                <div className="tracky-scroll h-full min-w-0 overflow-y-auto px-5 py-5 sm:px-8">
                   <MarkdownPreview
                     content={draftContent}
                     onToggleChecklist={handleToggleChecklist}
@@ -1313,15 +1497,19 @@ function NoteyApp() {
             </div>
 
             {/* Bottom status bar */}
-            <footer className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-1.5 text-[11px] text-[var(--text-muted)]">
-              <div className="flex items-center gap-3">
-                <span>{wordCount(draftContent)} words</span>
-                <span>{draftContent.length} chars</span>
-                <span className="font-mono text-[10px]">
-                  ID: {activeNote.id}
+            <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-1.5 text-[11px] text-[var(--text-muted)] sm:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="tabular-nums whitespace-nowrap">
+                  {wordCount(draftContent)} words
+                </span>
+                <span className="tabular-nums hidden whitespace-nowrap sm:inline">
+                  {draftContent.length} chars
+                </span>
+                <span className="hidden truncate font-mono text-[10px] md:inline">
+                  {activeNote.id}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-3">
                 <a
                   href={`/api/notes/${encodeURIComponent(activeNote.id)}/raw`}
                   target="_blank"
@@ -1378,12 +1566,41 @@ function NoteyApp() {
         />
       )}
 
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-4 right-4 z-[60] rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--text)] shadow-[var(--shadow-float)]">
-          {toast}
-        </div>
+      {confirmDelete && (
+        <ConfirmDialog
+          title={
+            confirmDelete.kind === "note" ? "Delete note?" : "Delete folder?"
+          }
+          description={
+            confirmDelete.kind === "note"
+              ? `This permanently deletes “${confirmDelete.name}” and its version history. This cannot be undone.`
+              : `This deletes the folder “${confirmDelete.name}”. Notes inside will remain in Unfiled.`
+          }
+          confirmLabel={
+            confirmDelete.kind === "note" ? "Delete note" : "Delete folder"
+          }
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            if (confirmDelete.kind === "note") {
+              void executeDeleteNote(confirmDelete.id);
+            } else {
+              void executeDeleteFolder(confirmDelete.id);
+            }
+          }}
+        />
       )}
+
+      {/* Persistent polite live region for toast notifications */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={`pointer-events-none fixed bottom-4 right-4 z-[60] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] shadow-[var(--shadow-float)] transition-opacity duration-150 ${
+          toast ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {toast}
+      </div>
     </div>
   );
 }

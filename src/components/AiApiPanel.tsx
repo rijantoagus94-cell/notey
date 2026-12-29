@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import type { ApiKeyDTO, ApiKeyPermission } from "@/lib/types";
 import { formatRelativeTime } from "@/lib/utils";
 
@@ -33,6 +33,16 @@ export function AiApiPanel({
   const [creating, setCreating] = useState(false);
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const origin =
     typeof window !== "undefined"
@@ -115,8 +125,20 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
   -d '{"text":"- [ ] Added by AI assistant"}'`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-      <div className="tracky-modal-in tracky-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-api-dialog-title"
+        className="tracky-modal-in tracky-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]"
+      >
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -124,7 +146,10 @@ curl -X POST "${origin}/api/notes/NOTE_ID/append" \\
               <Bot className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[var(--text)]">
+              <h2
+                id="ai-api-dialog-title"
+                className="text-base font-semibold text-[var(--text)]"
+              >
                 AI and API settings
               </h2>
               <p className="text-xs text-[var(--text-muted)]">

@@ -6,7 +6,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import type { SnippetDTO } from "@/lib/types";
 
 interface SnippetsPanelProps {
@@ -32,6 +32,16 @@ export function SnippetsPanel({
   const [tagsText, setTagsText] = useState("");
   const [creating, setCreating] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -84,15 +94,30 @@ export function SnippetsPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-      <div className="tracky-modal-in tracky-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="snippets-dialog-title"
+        className="tracky-modal-in tracky-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]"
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-solid)]">
               <Code2 className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[var(--text)]">
+              <h2
+                id="snippets-dialog-title"
+                className="text-base font-semibold text-[var(--text)]"
+              >
                 Snippets and prompts
               </h2>
               <p className="text-xs text-[var(--text-muted)]">

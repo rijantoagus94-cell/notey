@@ -3,24 +3,24 @@
 :root {
   --font-sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* Light theme (shadcn/ui crisp neutrals + blue-cyan gradient accent) */
+  /* Light theme — shadcn/ui neutral palette + crisp blue accent */
   --bg-shell: #f4f5f7;
   --surface: #ffffff;
   --surface-subtle: #f8f9fb;
   --surface-hover: #f1f5f9;
-  --border: #e4e7ec;
-  --border-strong: #cbd5e1;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
 
   --text: #09090b;
   --text-secondary: #3f3f46;
   --text-muted: #71717a;
 
-  /* Accent primitives sampled from reference button */
+  /* Accent primitives */
   --blue-500: #3072e3;
   --blue-600: #2762cc;
   --blue-700: #2153b0;
 
-  /* Brand semantic tokens (WCAG AA 4.52:1 vs #ffffff) */
+  /* Brand semantic tokens (WCAG AA vs #ffffff) */
   --brand-start: #1a56f0;
   --brand-end: #08aeea;
   --brand-solid: var(--blue-500);
@@ -29,18 +29,18 @@
   --brand-soft: rgba(48, 114, 227, 0.1);
   --brand-gradient: linear-gradient(135deg, #1a56f0 0%, #08aeea 100%);
 
-  /* better-ui exact shadow rings & image outlines */
+  /* Elevation & hairline rings */
   --shadow-border:
     0px 0px 0px 1px oklch(0 0 0 / 0.06),
-    0px 1px 2px -1px oklch(0 0 0 / 0.06),
-    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+    0px 1px 2px -1px oklch(0 0 0 / 0.05),
+    0px 2px 4px 0px oklch(0 0 0 / 0.03);
   --shadow-border-hover:
-    0px 0px 0px 1px oklch(0 0 0 / 0.09),
-    0px 2px 4px -1px oklch(0 0 0 / 0.08),
+    0px 0px 0px 1px oklch(0 0 0 / 0.1),
+    0px 2px 4px -1px oklch(0 0 0 / 0.07),
     0px 4px 8px 0px oklch(0 0 0 / 0.05);
   --image-outline: oklch(0 0 0 / 0.1);
 
-  /* Motion tokens (aligned with transitions.dev) */
+  /* Motion tokens */
   --duration-quick: 150ms;
   --duration-fast: 220ms;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -53,9 +53,9 @@
 
 html[data-theme="dark"] {
   --bg-shell: #09090b;
-  --surface: #111318;
-  --surface-subtle: #161922;
-  --surface-hover: #1f2430;
+  --surface: #0f1115;
+  --surface-subtle: #14171f;
+  --surface-hover: #1c202a;
   --border: #27272a;
   --border-strong: #3f3f46;
 
@@ -65,9 +65,8 @@ html[data-theme="dark"] {
 
   --brand-soft: rgba(56, 189, 248, 0.14);
 
-  /* Dark mode keeps crisp white hairline ring per better-ui */
   --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
-  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.14);
   --image-outline: oklch(1 0 0 / 0.1);
 
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.45);
@@ -105,87 +104,98 @@ html[data-theme="dark"] {
   }
 }
 
-.tracky-gradient-btn {
-  background-color: var(--brand-solid);
-  color: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 1px 2px rgba(15, 23, 42, 0.16),
-    0 4px 12px -4px rgba(48, 114, 227, 0.42);
-  transition: transform var(--duration-quick) var(--ease-smooth),
-    background-color var(--duration-quick) var(--ease-smooth),
-    box-shadow var(--duration-quick) var(--ease-smooth);
-}
-
-@media (hover: hover) {
-  .tracky-gradient-btn:hover {
-    background-color: var(--brand-solid-hover);
+/* Wrapped in @layer components so Tailwind v4 utilities (pl-9, py-1.5, etc.) always win */
+@layer components {
+  .tracky-gradient-btn {
+    background-color: var(--brand-solid);
+    color: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.14);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.26),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-      0 2px 4px rgba(15, 23, 42, 0.18),
-      0 6px 16px -4px rgba(48, 114, 227, 0.48);
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 1px 2px rgba(15, 23, 42, 0.12);
+    transition:
+      transform var(--duration-quick) ease-out,
+      background-color var(--duration-quick) ease-out,
+      box-shadow var(--duration-quick) ease-out;
   }
-}
 
-.tracky-gradient-btn:active {
-  background-color: var(--brand-solid-active);
-  transform: scale(0.97);
-}
-
-/* Layered transparent shadow ring with transparent border for forced-colors safety */
-.tracky-card {
-  background-color: var(--surface);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-border);
-  transition:
-    box-shadow var(--duration-quick) var(--ease-smooth),
-    background-color var(--duration-quick) var(--ease-smooth),
-    transform var(--duration-quick) var(--ease-smooth);
-}
-
-@media (hover: hover) {
-  .tracky-card:hover {
-    box-shadow: var(--shadow-border-hover);
+  @media (hover: hover) {
+    .tracky-gradient-btn:hover:not(:disabled) {
+      background-color: var(--brand-solid-hover);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 2px 6px rgba(48, 114, 227, 0.28);
+    }
   }
-}
 
-.tracky-img {
-  outline: 1px solid var(--image-outline);
-  outline-offset: -1px;
-}
+  .tracky-gradient-btn:not(:disabled):active {
+    background-color: var(--brand-solid-active);
+    transform: scale(0.96);
+  }
 
-.tracky-input {
-  width: 100%;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
-  padding: 0.45rem 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  outline: none;
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--duration-quick) var(--ease-smooth),
-    box-shadow var(--duration-quick) var(--ease-smooth);
-}
+  .tracky-card {
+    background-color: var(--surface);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-border);
+    transition:
+      box-shadow var(--duration-quick) var(--ease-smooth),
+      background-color var(--duration-quick) var(--ease-smooth);
+  }
 
-.tracky-input:focus-visible {
-  border-color: var(--brand-solid);
-  box-shadow: 0 0 0 3px var(--brand-soft);
-}
+  @media (hover: hover) {
+    .tracky-card:hover {
+      box-shadow: var(--shadow-border-hover);
+    }
+  }
 
-.tracky-panel-in {
-  animation: trackyPanelIn var(--duration-fast) var(--ease-smooth);
+  .tracky-input {
+    width: 100%;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    outline: none;
+    box-shadow: var(--shadow-sm);
+    transition:
+      border-color var(--duration-quick) ease-out,
+      box-shadow var(--duration-quick) ease-out;
+  }
+
+  .tracky-input:focus-visible {
+    border-color: var(--brand-solid);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .tracky-panel-in {
+    animation: trackyPanelIn var(--duration-fast) var(--ease-smooth);
+  }
+
+  .tracky-modal-in {
+    animation: trackyModalIn var(--duration-fast) var(--ease-smooth);
+  }
+
+  .tracky-scroll {
+    overscroll-behavior: contain;
+  }
+
+  .tracky-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .tracky-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
 }
 
 @keyframes trackyPanelIn {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -193,34 +203,15 @@ html[data-theme="dark"] {
   }
 }
 
-.tracky-modal-in {
-  animation: trackyModalIn var(--duration-fast) var(--ease-smooth);
-}
-
 @keyframes trackyModalIn {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(6px);
+    transform: scale(0.98) translateY(6px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
-}
-
-/* Scroll containment + clean thin scrollbars */
-.tracky-scroll {
-  overscroll-behavior: contain;
-}
-
-.tracky-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.tracky-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {

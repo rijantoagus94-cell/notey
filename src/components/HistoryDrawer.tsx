@@ -52,6 +52,16 @@ export function HistoryDrawer({
     };
   }, [noteId, onToast]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const selected = revisions.find((r) => r.id === selectedId) ?? revisions[0];
 
   const handleRestore = async (revisionId: string) => {
@@ -79,12 +89,27 @@ export function HistoryDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-      <div className="tracky-panel-in flex h-full w-full max-w-xl flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-dialog-title"
+        className="tracky-panel-in flex h-full w-full max-w-xl flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]"
+      >
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[var(--brand-solid)]" />
-            <h2 className="text-base font-semibold text-[var(--text)]">
+            <h2
+              id="history-dialog-title"
+              className="text-base font-semibold text-[var(--text)]"
+            >
               Version history
             </h2>
           </div>
